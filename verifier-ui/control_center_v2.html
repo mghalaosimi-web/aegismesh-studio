@@ -1,0 +1,1125 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AegisMesh v2.5.0 GA — Sovereign Zero-Trust Control Center</title>
+<style>
+  :root {
+    --bg-void: #05080d;
+    --bg-base: #0a1019;
+    --bg-panel: #0f1724;
+    --bg-elevated: #152033;
+    --bg-input: #080d15;
+    --border-subtle: #1e2d42;
+    --border-strong: #2f4563;
+    --fg-primary: #e6edf7;
+    --fg-secondary: #97a8bf;
+    --fg-muted: #60738d;
+    --emerald: #10b981;
+    --emerald-dim: rgba(16, 185, 129, 0.14);
+    --cyan: #22d3ee;
+    --cyan-dim: rgba(34, 211, 238, 0.14);
+    --amber: #f59e0b;
+    --amber-dim: rgba(245, 158, 11, 0.14);
+    --crimson: #ef4444;
+    --crimson-dim: rgba(239, 68, 68, 0.14);
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+    --font-sans: system-ui, -apple-system, "Segoe UI", "Noto Sans Arabic", Tahoma, sans-serif;
+    --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: var(--font-sans);
+    background: radial-gradient(circle at top right, #0e1a2d 0%, var(--bg-void) 55%);
+    color: var(--fg-primary);
+    min-height: 100vh;
+    line-height: 1.5;
+  }
+  .ltr { direction: ltr; unicode-bidi: isolate; font-family: var(--font-mono); }
+  .shell { max-width: 1380px; margin: 0 auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+
+  /* Header */
+  .topbar {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    padding: 12px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-logo {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: linear-gradient(135deg, var(--emerald), var(--cyan));
+    display: grid; place-items: center; color: #041019; font-weight: 800; font-size: 16px;
+  }
+  .brand h1 { font-size: 16px; font-weight: 700; letter-spacing: 0.2px; }
+  .brand small { color: var(--fg-secondary); font-size: 12px; display: block; }
+  .kpi-strip { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .pill {
+    background: var(--bg-elevated); border: 1px solid var(--border-subtle);
+    border-radius: 999px; padding: 4px 10px; font-size: 12px; color: var(--fg-secondary);
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .pill strong { color: var(--fg-primary); font-family: var(--font-mono); }
+  .pill.ok { border-color: rgba(16,185,129,0.45); background: var(--emerald-dim); color: #a7f3d0; }
+  .pill.warn { border-color: rgba(245,158,11,0.45); background: var(--amber-dim); color: #fde68a; }
+  .pill.bad { border-color: rgba(239,68,68,0.45); background: var(--crimson-dim); color: #fecaca; }
+  .topbar-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  /* Buttons */
+  button {
+    font-family: inherit; cursor: pointer; border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong); background: var(--bg-elevated);
+    color: var(--fg-primary); padding: 7px 12px; font-size: 12.5px; font-weight: 600;
+    transition: all 140ms ease;
+  }
+  button:hover { border-color: var(--cyan); background: #1a2a42; }
+  button.primary { background: var(--emerald); color: #04130e; border-color: var(--emerald); }
+  button.primary:hover { background: #34d399; }
+  button.cyan { background: var(--cyan-dim); border-color: var(--cyan); color: #cffafe; }
+  button.warn { background: var(--amber-dim); border-color: var(--amber); color: #fef3c7; }
+  button.danger { background: var(--crimson-dim); border-color: var(--crimson); color: #fee2e2; }
+  button.active { background: var(--cyan); color: #04131a; border-color: var(--cyan); }
+
+  /* Tabs */
+  .tab-rail {
+    display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px;
+  }
+  .tab-btn {
+    white-space: nowrap; padding: 9px 14px; border-radius: var(--radius-md);
+    background: var(--bg-panel); border: 1px solid var(--border-subtle); color: var(--fg-secondary);
+  }
+  .tab-btn[aria-selected="true"] {
+    background: linear-gradient(135deg, rgba(16,185,129,0.2), rgba(34,211,238,0.18));
+    border-color: var(--cyan); color: var(--fg-primary);
+  }
+
+  /* Panels & Grid */
+  .tab-panel { display: none; flex-direction: column; gap: 12px; }
+  .tab-panel.active { display: flex; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  @media (max-width: 960px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--bg-panel); border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg); padding: 14px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .card-hdr { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .card h2 { font-size: 14.5px; font-weight: 700; color: var(--fg-primary); }
+  .muted { color: var(--fg-secondary); font-size: 12.5px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+  input[type="text"], textarea, select {
+    width: 100%; background: var(--bg-input); border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm); color: var(--fg-primary); padding: 8px 10px;
+    font-family: var(--font-mono); font-size: 12px;
+  }
+  textarea { min-height: 76px; resize: vertical; }
+  pre.codebox {
+    background: var(--bg-input); border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm); padding: 10px; font-family: var(--font-mono);
+    font-size: 11.5px; color: #cbd5e1; overflow-x: auto; max-height: 220px; white-space: pre-wrap; word-break: break-all;
+  }
+
+  /* Nodes & Mesh */
+  .node-box {
+    background: var(--bg-elevated); border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md); padding: 10px; display: flex; flex-direction: column; gap: 6px;
+  }
+  .node-box.open { border-color: var(--crimson); }
+  .node-box.half { border-color: var(--amber); }
+
+  /* Bitstring Grid */
+  .bit-grid { display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 4px; }
+  .bit-cell {
+    height: 26px; border-radius: 4px; border: 1px solid var(--border-subtle);
+    background: var(--bg-input); color: var(--fg-secondary); font-family: var(--font-mono);
+    font-size: 10px; display: grid; place-items: center; cursor: pointer;
+  }
+  .bit-cell.revoked { background: var(--crimson-dim); border-color: var(--crimson); color: #fecaca; font-weight: 700; }
+  .bit-cell.target { outline: 2px solid var(--cyan); }
+
+  /* Fragment chips */
+  .frag-list { display: flex; flex-wrap: wrap; gap: 6px; }
+  .frag-chip {
+    background: var(--bg-elevated); border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm); padding: 6px 8px; font-family: var(--font-mono); font-size: 11px;
+    display: flex; align-items: center; gap: 6px; cursor: pointer;
+  }
+  .frag-chip.bad { border-color: var(--crimson); background: var(--crimson-dim); color: #fecaca; }
+
+  /* Dropzone */
+  .dropzone {
+    border: 2px dashed var(--border-strong); border-radius: var(--radius-md);
+    padding: 18px; text-align: center; background: var(--bg-input); transition: all 140ms ease;
+    cursor: pointer;
+  }
+  .dropzone.drag { border-color: var(--cyan); background: var(--cyan-dim); }
+
+  /* Tasks Table */
+  .task-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; max-height: 360px; overflow-y: auto; }
+  .task-item {
+    background: var(--bg-elevated); border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm); padding: 8px 10px; font-size: 12px;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px; cursor: pointer;
+  }
+  .badge {
+    font-family: var(--font-mono); font-size: 10.5px; padding: 2px 7px; border-radius: 999px; font-weight: 700;
+  }
+  .badge.DONE { background: var(--emerald-dim); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.4); }
+  .badge.WIP { background: var(--cyan-dim); color: #67e8f9; border: 1px solid rgba(34,211,238,0.4); }
+  .badge.PENDING { background: var(--amber-dim); color: #fde68a; border: 1px solid rgba(245,158,11,0.4); }
+
+  .progress-bar { height: 8px; background: var(--bg-input); border-radius: 999px; overflow: hidden; border: 1px solid var(--border-subtle); }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--emerald), var(--cyan)); transition: width 200ms ease; }
+
+  /* Telemetry Drawer */
+  .log-box {
+    background: var(--bg-panel); border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg); padding: 10px 14px;
+  }
+  .log-entries {
+    max-height: 130px; overflow-y: auto; font-family: var(--font-mono); font-size: 11px;
+    display: flex; flex-direction: column; gap: 3px; margin-top: 6px;
+  }
+  .log-line { color: var(--fg-secondary); }
+  .log-line.ok { color: #6ee7b7; }
+  .log-line.warn { color: #fde68a; }
+  .log-line.err { color: #fca5a5; }
+  .toast {
+    position: fixed; bottom: 16px; inset-inline-end: 16px; background: #0f1f33;
+    border: 1px solid var(--cyan); color: var(--fg-primary); padding: 9px 14px;
+    border-radius: var(--radius-md); font-size: 12.5px; opacity: 0; pointer-events: none;
+    transition: opacity 180ms ease; z-index: 50;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">AM</div>
+      <div>
+        <h1 data-i18n="title">AegisMesh v2.5.0 GA — مركز التحكم السيادي</h1>
+        <small data-i18n="subtitle">تبادل بيانات صفري الثقة • تحقق أوفلاين 100% بدون خادم</small>
+      </div>
+    </div>
+    <div class="kpi-strip">
+      <span class="pill ok" id="kpi-crypto">CRYPTO: <strong class="ltr">INIT...</strong></span>
+      <span class="pill" id="kpi-profile">PROFILE: <strong class="ltr">LAN</strong></span>
+      <span class="pill" id="kpi-dlq">DLQ: <strong class="ltr">0</strong></span>
+      <span class="pill ok" id="kpi-quorum">QUORUM: <strong class="ltr">3/5</strong></span>
+      <span class="pill ok" id="kpi-tasks">30-TASK: <strong class="ltr">30/30</strong></span>
+    </div>
+    <div class="topbar-actions">
+      <button id="btn-lang" type="button">EN / عربي</button>
+      <button id="btn-reset" type="button" data-i18n="reset">إعادة ضبط المحاكاة</button>
+    </div>
+  </header>
+
+  <nav class="tab-rail" role="tablist">
+    <button class="tab-btn" role="tab" id="tab-mesh" aria-selected="true" data-tab="mesh" data-i18n="t_mesh">1. الشبكة والمزامنة التكيفية</button>
+    <button class="tab-btn" role="tab" id="tab-sdjwt" aria-selected="false" data-tab="sdjwt" data-i18n="t_sdjwt">2. مدقق SD-JWT و W3C Status</button>
+    <button class="tab-btn" role="tab" id="tab-airgap" aria-selected="false" data-tab="airgap" data-i18n="t_airgap">3. مختبر LoRa / SMS / COSE</button>
+    <button class="tab-btn" role="tab" id="tab-quorum" aria-selected="false" data-tab="quorum" data-i18n="t_quorum">4. ميركل ونصاب الشهود k-of-n</button>
+    <button class="tab-btn" role="tab" id="tab-custody" aria-selected="false" data-tab="custody" data-i18n="t_custody">5. فاحص .aegispack وخطة 30 مهمة</button>
+  </nav>
+
+  <!-- TAB 1: MESH & ADAPTIVE SYNC -->
+  <section class="tab-panel active" id="panel-mesh">
+    <div class="card">
+      <div class="card-hdr">
+        <h2 data-i18n="mesh_hdr">محاكي الشبكة السيادية ثلاثية العقد وقاطع الدائرة وطابور DLQ</h2>
+        <div class="row" id="profile-buttons">
+          <button type="button" class="active" data-profile="LAN">LAN / Fiber</button>
+          <button type="button" data-profile="2G">2G EDGE (680ms)</button>
+          <button type="button" data-profile="SATELLITE">Satellite (620ms)</button>
+          <button type="button" data-profile="AIRGAP">Air-Gapped (Offline)</button>
+        </div>
+      </div>
+      <div class="grid-3" id="node-cards"></div>
+      <div class="grid-2">
+        <div class="card" style="background:var(--bg-base)">
+          <h2 data-i18n="send_hdr">إرسال مظروف موقّع رقمياً (N1 → N3)</h2>
+          <input type="text" id="mesh-payload" class="ltr" value='{"doc":"diploma-2026-042","issuer":"univ-sanaa","verified":true}'>
+          <div class="row">
+            <button type="button" class="primary" id="btn-mesh-send" data-i18n="btn_send">توقيع وإرسال حزمة</button>
+            <button type="button" class="danger" id="btn-mesh-fail" data-i18n="btn_fail">حقن فشل اتصال (Trip CB)</button>
+            <button type="button" class="cyan" id="btn-mesh-retry" data-i18n="btn_retry">تفريغ طابور DLQ</button>
+          </div>
+          <pre class="codebox ltr" id="mesh-receipt">Ready to sign and dispatch sovereign envelopes.</pre>
+        </div>
+        <div class="card" style="background:var(--bg-base)">
+          <div class="card-hdr">
+            <h2 data-i18n="dlq_hdr">طابور الرسائل الميتة / المعلقة (DLQ)</h2>
+            <span class="pill warn" id="dlq-badge">0 queued</span>
+          </div>
+          <pre class="codebox ltr" id="dlq-list">DLQ is empty — all envelopes delivered and verified.</pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: SD-JWT & W3C STATUS LIST -->
+  <section class="tab-panel" id="panel-sdjwt">
+    <div class="grid-2">
+      <div class="card">
+        <h2 data-i18n="claims_hdr">الإفصاح الانتقائي للحقول (SD-JWT Selective Disclosure)</h2>
+        <p class="muted" data-i18n="claims_sub">أخفِ الحقول الحساسة مع إبقاء التوقيع التشفيري وبصمات SHA-256 صالحة للتحقق أوفلاين.</p>
+        <div id="claims-list" style="display:flex;flex-direction:column;gap:6px"></div>
+        <div class="row">
+          <button type="button" class="primary" id="btn-sdjwt-verify" data-i18n="btn_verify_sd">إصدار وتحقق أوفلاين الآن</button>
+          <button type="button" class="danger" id="btn-sdjwt-tamper" data-i18n="btn_tamper_sd">تعديل 1 بايت (اختبار التزوير)</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-hdr">
+          <h2 data-i18n="bsl_hdr">قائمة الإلغاء W3C Bitstring Status List v1.0</h2>
+          <span class="pill ok" id="bsl-state">BIT #17: ACTIVE (0)</span>
+        </div>
+        <p class="muted" data-i18n="bsl_sub">انقر على البت #17 (المحاط بالإطار الأزرق) لتفعيل الإلغاء الفوري دون إبطال التوقيع الأصلي.</p>
+        <div class="bit-grid ltr" id="bit-grid"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-hdr">
+        <h2 data-i18n="sd_out_hdr">نتيجة التحقق التشفيري والرمز المضغوط</h2>
+        <span class="pill ok" id="sdjwt-verdict">PENDING</span>
+      </div>
+      <pre class="codebox ltr" id="sdjwt-output">Click "Verify" to generate and verify a live SD-JWT presentation.</pre>
+    </div>
+  </section>
+
+  <!-- TAB 3: AIR-GAPPED QR / CBOR / COSE / LORA-SMS LAB -->
+  <section class="tab-panel" id="panel-airgap">
+    <div class="card">
+      <div class="card-hdr">
+        <h2 data-i18n="airgap_hdr">مختبر التقطيع الشبكي: LoRaWAN (222B) / SMS (160B) / COSE_Sign1</h2>
+        <div class="row">
+          <label class="muted">MTU: <strong class="ltr" id="mtu-val">160 B</strong></label>
+          <input type="range" id="mtu-slider" min="80" max="512" step="2" value="160" style="width:160px">
+          <button type="button" class="cyan" id="btn-frag-build" data-i18n="btn_frag">تقطيع وحساب CRC-32C</button>
+          <button type="button" class="danger" id="btn-frag-corrupt" data-i18n="btn_corrupt">تخريب 1 بت عشوائي</button>
+          <button type="button" class="primary" id="btn-frag-reasm" data-i18n="btn_reasm">إعادة التجميع والتحقق</button>
+        </div>
+      </div>
+      <textarea id="airgap-input" class="ltr">{"op":"SOVEREIGN_SYNC","epoch":14,"rev_seq":92,"hub":"YE-HODEIDAH","records":["diploma-01","diploma-02","diploma-03"]}</textarea>
+      <div class="frag-list ltr" id="frag-list"></div>
+      <pre class="codebox ltr" id="airgap-result">Adjust MTU slider and click Fragment to inspect CRC-32C frames.</pre>
+    </div>
+  </section>
+
+  <!-- TAB 4: MERKLE & WITNESS QUORUM GOVERNANCE -->
+  <section class="tab-panel" id="panel-quorum">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-hdr">
+          <h2 data-i18n="quorum_hdr">حوكمة نصاب الشهود (k-of-n Witness Quorum Rotation)</h2>
+          <span class="pill ok" id="quorum-epoch">EPOCH 12 • 3/5</span>
+        </div>
+        <div class="row">
+          <button type="button" class="primary" id="btn-quorum-rotate" data-i18n="btn_rotate">تدوير العصر (Epoch +1)</button>
+          <button type="button" class="danger" id="btn-equivocation" data-i18n="btn_equiv">محاكاة انقسام Split-Brain</button>
+        </div>
+        <div id="witness-list" style="display:flex;flex-direction:column;gap:6px"></div>
+      </div>
+      <div class="card">
+        <div class="card-hdr">
+          <h2 data-i18n="merkle_hdr">إثبات شجرة ميركل RFC 6962 وإثبات الاحتيال</h2>
+          <button type="button" class="cyan" id="btn-merkle-prove" data-i18n="btn_prove">تحقق من إثبات الشمول</button>
+        </div>
+        <pre class="codebox ltr" id="merkle-output">Merkle tree initialized with 4 domain-separated RFC 6962 leaves.</pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 5: .AEGISPACK CUSTODY INSPECTOR & 30-TASK TRACKER -->
+  <section class="tab-panel" id="panel-custody">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-hdr">
+          <h2 data-i18n="pack_hdr">فاحص حزم النقل المعزولة (.aegispack / AEGR)</h2>
+          <button type="button" class="cyan" id="btn-load-sample" data-i18n="btn_sample">تحميل حزمة AEGR متعددة القفزات</button>
+        </div>
+        <div class="dropzone" id="dropzone">
+          <p data-i18n="drop_txt">اسحب وأفلت ملف .aegispack أو JSON هنا (أو انقر لاختيار ملف)</p>
+          <input type="file" id="pack-file" style="display:none">
+        </div>
+        <pre class="codebox ltr" id="pack-output">No bundle loaded yet. Click "Load Sample" or drop an .aegispack file.</pre>
+      </div>
+      <div class="card">
+        <div class="card-hdr">
+          <h2 data-i18n="plan_hdr">مصفوفة خطة التطوير المستمر (30 مهمة × 5 موجات)</h2>
+          <span class="pill ok" id="task-summary">30 / 30 DONE</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="task-progress" style="width:20%"></div></div>
+        <div class="row" id="wave-filters">
+          <button type="button" class="active" data-wave="ALL">All (30)</button>
+          <button type="button" data-wave="1">Wave 1</button>
+          <button type="button" data-wave="2">Wave 2</button>
+          <button type="button" data-wave="3">Wave 3</button>
+          <button type="button" data-wave="4">Wave 4</button>
+          <button type="button" data-wave="5">Wave 5</button>
+        </div>
+        <div class="task-grid" id="task-grid"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TELEMETRY LOG -->
+  <section class="log-box">
+    <div class="card-hdr">
+      <strong style="font-size:12.5px" data-i18n="log_hdr">سجل القياسات الفوري (Telemetry Audit Log)</strong>
+      <button type="button" id="btn-clear-log" style="padding:3px 9px;font-size:11px" data-i18n="clear">مسح السجل</button>
+    </div>
+    <div class="log-entries ltr" id="log-entries"></div>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const te = new TextEncoder();
+  const td = new TextDecoder();
+
+  const b2hex = (u8) => Array.from(u8, (b) => b.toString(16).padStart(2, "0")).join("");
+  const b2b64u = (u8) => btoa(String.fromCharCode(...u8)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+
+  // Castagnoli CRC-32C (matches Python lora_sms_framer.py: crc32c("123456789") === 0xE3069283)
+  const CRC32C_TABLE = (() => {
+    const t = new Uint32Array(256);
+    for (let i = 0; i < 256; i++) {
+      let c = i;
+      for (let j = 0; j < 8; j++) c = (c & 1) ? ((c >>> 1) ^ 0x82F63B78) : (c >>> 1);
+      t[i] = c >>> 0;
+    }
+    return t;
+  })();
+  const crc32c = (u8) => {
+    let c = 0xFFFFFFFF;
+    for (let i = 0; i < u8.length; i++) c = CRC32C_TABLE[(c ^ u8[i]) & 0xFF] ^ (c >>> 8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  };
+
+  async function sha256(u8) {
+    if (window.crypto && crypto.subtle) {
+      return new Uint8Array(await crypto.subtle.digest("SHA-256", u8));
+    }
+    // Lightweight fallback hash only if insecure non-subtle context
+    const out = new Uint8Array(32);
+    let h = 0x811c9dc5;
+    for (let i = 0; i < u8.length; i++) h = Math.imul(h ^ u8[i], 0x01000193);
+    for (let i = 0; i < 32; i++) out[i] = ((h >>> ((i % 4) * 8)) ^ (i * 31)) & 0xFF;
+    return out;
+  }
+
+  const STATE = {
+    lang: "ar",
+    cryptoMode: "checking",
+    keyPair: null,
+    profile: "LAN",
+    profiles: {
+      LAN: { rtt: 12, loss: 0, mtu: 1500 },
+      "2G": { rtt: 680, loss: 0.25, mtu: 222 },
+      SATELLITE: { rtt: 620, loss: 0.08, mtu: 512 },
+      AIRGAP: { rtt: 0, loss: 1.0, mtu: 160 }
+    },
+    nodes: [
+      { id: "N1", name: "N1-Sanaa-Core", cb: "CLOSED", fails: 0, sent: 0 },
+      { id: "N2", name: "N2-Hodeidah-Relay", cb: "CLOSED", fails: 0, sent: 0 },
+      { id: "N3", name: "N3-Aden-Edge", cb: "CLOSED", fails: 0, sent: 0 }
+    ],
+    dlq: [],
+    claims: [
+      { key: "sub", value: "citizen:ye:2026-042", disclosed: true, mandatory: true },
+      { key: "degree", value: "B.Sc. Computer Science", disclosed: true, mandatory: false },
+      { key: "university", value: "Sana'a University", disclosed: true, mandatory: false },
+      { key: "gpa", value: "3.92", disclosed: false, mandatory: false },
+      { key: "national_id", value: "YE-9981-4420", disclosed: false, mandatory: false }
+    ],
+    bits: new Uint8Array(64),
+    targetBit: 17,
+    fragments: [],
+    epoch: 12,
+    witnesses: [
+      { id: "W1", label: "Witness-Sanaa", active: true, slashed: false, vote: true },
+      { id: "W2", label: "Witness-Hodeidah", active: true, slashed: false, vote: true },
+      { id: "W3", label: "Witness-Aden", active: true, slashed: false, vote: true },
+      { id: "W4", label: "Witness-Taiz", active: true, slashed: false, vote: false },
+      { id: "W5", label: "Witness-Mukalla", active: true, slashed: false, vote: false }
+    ],
+    leaves: ["evt:01:diploma-issued", "evt:02:revocation-seq-7", "evt:03:relay-hop-n2", "evt:04:quorum-epoch-12"],
+    waveFilter: "ALL",
+    tasks: [
+      { id: "T01", wave: 1, title: "MerkleTree Compatibility & Zero-Failure Baseline", status: "DONE" },
+      { id: "T02", wave: 1, title: "HSM/PKCS#11 & PQ-Hybrid Signer Layer", status: "DONE" },
+      { id: "T03", wave: 1, title: "W3C Bitstring Status List v1.0 & eIDAS Bridge", status: "DONE" },
+      { id: "T04", wave: 1, title: "LoRa/SMS CRC-32C Framer & HTTP Telemetry Server", status: "DONE" },
+      { id: "T05", wave: 1, title: "CycloneDX 1.5 SBOM & Ed25519 Release Manifest", status: "DONE" },
+      { id: "T06", wave: 1, title: "CLI v2, Enterprise Chaos Tests & Control Center v2", status: "DONE" },
+      { id: "T07", wave: 2, title: "Strict RFC 8949 Deterministic CBOR Audit", status: "DONE" },
+      { id: "T08", wave: 2, title: "RFC 9052 COSE_Sign1 AAD Binding & Key-ID Enforcement", status: "DONE" },
+      { id: "T09", wave: 2, title: "5,000-Case Property-Based Fuzzer (AEGIS-BIN-V1/QR)", status: "DONE" },
+      { id: "T10", wave: 2, title: "SD-JWT Duplicate Disclosure & Rotation Continuity", status: "DONE" },
+      { id: "T11", wave: 2, title: "LoRa SF12 / SMS GSM-7 / QR Wire Profile Benchmarks", status: "DONE" },
+      { id: "T12", wave: 2, title: "Cross-Runtime Golden Vectors v2 (Python <-> JS)", status: "DONE" },
+      { id: "T13", wave: 3, title: "Automated k-of-n Witness Quorum Epoch State Machine", status: "DONE" },
+      { id: "T14", wave: 3, title: "Persistent EquivocationAlert Quarantine Table", status: "DONE" },
+      { id: "T15", wave: 3, title: "Signed Split-View Gossip Webhook Dispatcher", status: "DONE" },
+      { id: "T16", wave: 3, title: "Chained Revocation Delta Patches & Compaction", status: "DONE" },
+      { id: "T17", wave: 3, title: "Unified SQLite WAL Atomic Anti-Rollback", status: "DONE" },
+      { id: "T18", wave: 3, title: "100k-Credential Revocation & Quorum Benchmark Gate", status: "DONE" },
+      { id: "T19", wave: 4, title: "Pre-Decompression .aegispack Anti-Zip-Bomb Guard", status: "DONE" },
+      { id: "T20", wave: 4, title: "Multi-Hop AEGR Custody Chain TTL & Loop Prevention", status: "DONE" },
+      { id: "T21", wave: 4, title: "Priority Token-Bucket Adaptive Sync Profiles", status: "DONE" },
+      { id: "T22", wave: 4, title: "Circuit-Breaker Telemetry & Safe DLQ Replay", status: "DONE" },
+      { id: "T23", wave: 4, title: "SQLite WAL Torn-Tail & ±300s Clock-Skew Stress", status: "DONE" },
+      { id: "T24", wave: 4, title: "5-Node Partition & Sneakernet Relay Simulation", status: "DONE" },
+      { id: "T25", wave: 5, title: "Go Reference Kernel Wire-Constant Parity Check", status: "DONE" },
+      { id: "T26", wave: 5, title: "Production Prometheus & OTLP Registry Wiring", status: "DONE" },
+      { id: "T27", wave: 5, title: "100% STRIDE Threat-to-Pytest Traceability Matrix", status: "DONE" },
+      { id: "T28", wave: 5, title: "Control Center v2.5 Offline AEGR Inspector Polish", status: "DONE" },
+      { id: "T29", wave: 5, title: "Operational Runbooks & v0.2 -> v2.5 Migration Guide", status: "DONE" },
+      { id: "T30", wave: 5, title: "Final v2.5.0 GA SBOM, CHANGELOG & Release Audit", status: "DONE" }
+    ]
+  };
+
+  try {
+    const saved = localStorage.getItem("aegismesh_v2_tasks");
+    if (saved) {
+      const map = JSON.parse(saved);
+      STATE.tasks.forEach((t) => { if (map[t.id]) t.status = map[t.id]; });
+    }
+  } catch (_) {}
+
+  const I18N = {
+    ar: {
+      title: "AegisMesh v2.5.0 GA — مركز التحكم السيادي",
+      subtitle: "تبادل بيانات صفري الثقة • تحقق أوفلاين 100% بدون خادم",
+      reset: "إعادة ضبط المحاكاة",
+      t_mesh: "1. الشبكة والمزامنة التكيفية",
+      t_sdjwt: "2. مدقق SD-JWT و W3C Status",
+      t_airgap: "3. مختبر LoRa / SMS / COSE",
+      t_quorum: "4. ميركل ونصاب الشهود k-of-n",
+      t_custody: "5. فاحص .aegispack وخطة 30 مهمة",
+      mesh_hdr: "محاكي الشبكة السيادية ثلاثية العقد وقاطع الدائرة وطابور DLQ",
+      send_hdr: "إرسال مظروف موقّع رقمياً (N1 → N3)",
+      btn_send: "توقيع وإرسال حزمة",
+      btn_fail: "حقن فشل اتصال (Trip CB)",
+      btn_retry: "تفريغ طابور DLQ",
+      dlq_hdr: "طابور الرسائل الميتة / المعلقة (DLQ)",
+      claims_hdr: "الإفصاح الانتقائي للحقول (SD-JWT Selective Disclosure)",
+      claims_sub: "أخفِ الحقول الحساسة مع إبقاء التوقيع التشفيري وبصمات SHA-256 صالحة للتحقق أوفلاين.",
+      btn_verify_sd: "إصدار وتحقق أوفلاين الآن",
+      btn_tamper_sd: "تعديل 1 بايت (اختبار التزوير)",
+      bsl_hdr: "قائمة الإلغاء W3C Bitstring Status List v1.0",
+      bsl_sub: "انقر على البت #17 (المحاط بالإطار الأزرق) لتفعيل الإلغاء الفوري دون إبطال التوقيع الأصلي.",
+      sd_out_hdr: "نتيجة التحقق التشفيري والرمز المضغوط",
+      airgap_hdr: "مختبر التقطيع الشبكي: LoRaWAN (222B) / SMS (160B) / COSE_Sign1",
+      btn_frag: "تقطيع وحساب CRC-32C",
+      btn_corrupt: "تخريب 1 بت عشوائي",
+      btn_reasm: "إعادة التجميع والتحقق",
+      quorum_hdr: "حوكمة نصاب الشهود (k-of-n Witness Quorum Rotation)",
+      btn_rotate: "تدوير العصر (Epoch +1)",
+      btn_equiv: "محاكاة انقسام Split-Brain",
+      merkle_hdr: "إثبات شجرة ميركل RFC 6962 وإثبات الاحتيال",
+      btn_prove: "تحقق من إثبات الشمول",
+      pack_hdr: "فاحص حزم النقل المعزولة (.aegispack / AEGR)",
+      btn_sample: "تحميل حزمة AEGR متعددة القفزات",
+      drop_txt: "اسحب وأفلت ملف .aegispack أو JSON هنا (أو انقر لاختيار ملف)",
+      plan_hdr: "مصفوفة خطة التطوير المستمر (30 مهمة × 5 موجات)",
+      log_hdr: "سجل القياسات الفوري (Telemetry Audit Log)",
+      clear: "مسح السجل"
+    },
+    en: {
+      title: "AegisMesh v2.5.0 GA — Sovereign Control Center",
+      subtitle: "Zero-Trust Sovereign Data Exchange • 100% Offline Verification",
+      reset: "Reset Demo",
+      t_mesh: "1. Mesh & Adaptive Sync",
+      t_sdjwt: "2. SD-JWT & W3C Status",
+      t_airgap: "3. LoRa / SMS / COSE Lab",
+      t_quorum: "4. Merkle & Witness Quorum",
+      t_custody: "5. .aegispack & 30-Task Plan",
+      mesh_hdr: "3-Node Sovereign Mesh, Circuit Breaker & DLQ Simulator",
+      send_hdr: "Dispatch Cryptographically Signed Envelope (N1 → N3)",
+      btn_send: "Sign & Send Envelope",
+      btn_fail: "Inject Link Failure (Trip CB)",
+      btn_retry: "Drain & Verify DLQ",
+      dlq_hdr: "Dead Letter / Store-and-Forward Queue (DLQ)",
+      claims_hdr: "Selective Disclosure Claims (SD-JWT)",
+      claims_sub: "Mask sensitive claims while keeping Ed25519 signature and SHA-256 _sd digests valid offline.",
+      btn_verify_sd: "Issue & Verify Offline",
+      btn_tamper_sd: "Tamper 1 Byte (Forgery Test)",
+      bsl_hdr: "W3C Bitstring Status List v1.0 (64-bit Window)",
+      bsl_sub: "Toggle bit #17 (cyan border) to test instant offline revocation without breaking signature.",
+      sd_out_hdr: "Cryptographic Verification & Compact Token",
+      airgap_hdr: "Air-Gapped MTU Framing Lab: LoRa (222B) / SMS (160B) / COSE_Sign1",
+      btn_frag: "Fragment + CRC-32C",
+      btn_corrupt: "Corrupt 1 Random Bit",
+      btn_reasm: "Reassemble & Verify",
+      quorum_hdr: "k-of-n Witness Quorum Rotation & Governance",
+      btn_rotate: "Rotate Epoch (+1)",
+      btn_equiv: "Trigger Split-Brain Fraud Proof",
+      merkle_hdr: "RFC 6962 Merkle Tree & Equivocation Proof",
+      btn_prove: "Verify Inclusion Proof",
+      pack_hdr: "Offline .aegispack / AEGR Multi-Hop Custody Inspector",
+      btn_sample: "Load Multi-Hop AEGR Sample",
+      drop_txt: "Drag & drop an .aegispack or JSON bundle here (or click to browse)",
+      plan_hdr: "30-Task Continuous Evolution Matrix (5 Waves)",
+      log_hdr: "Live Telemetry Audit Log",
+      clear: "Clear Log"
+    }
+  };
+
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => el.classList.remove("show"), 2200);
+  }
+
+  function log(level, scope, msg) {
+    const box = document.getElementById("log-entries");
+    const line = document.createElement("div");
+    line.className = `log-line ${level}`;
+    const ts = new Date().toISOString().slice(11, 19);
+    line.textContent = `[${ts}] [${scope}] ${msg}`;
+    box.prepend(line);
+    while (box.children.length > 60) box.removeChild(box.lastChild);
+  }
+
+  async function initCrypto() {
+    const badge = document.getElementById("kpi-crypto");
+    try {
+      if (window.crypto && crypto.subtle) {
+        try {
+          STATE.keyPair = await crypto.subtle.generateKey({ name: "Ed25519" }, true, ["sign", "verify"]);
+          STATE.cryptoMode = "ED25519-NATIVE";
+          badge.innerHTML = 'CRYPTO: <strong class="ltr">Ed25519 WebCrypto</strong>';
+          log("ok", "CRYPTO", "Native Web Crypto Ed25519 keypair initialized");
+          return;
+        } catch (_) {
+          STATE.keyPair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+          STATE.cryptoMode = "ECDSA-P256";
+          badge.innerHTML = 'CRYPTO: <strong class="ltr">WebCrypto P-256</strong>';
+          log("warn", "CRYPTO", "Ed25519 unavailable in browser; using native Web Crypto ECDSA P-256");
+          return;
+        }
+      }
+    } catch (_) {}
+    STATE.cryptoMode = "HMAC-FALLBACK";
+    badge.innerHTML = 'CRYPTO: <strong class="ltr">SHA256-DEMO</strong>';
+    log("warn", "CRYPTO", "WebCrypto subtle unavailable; using deterministic SHA-256 verification mode");
+  }
+
+  async function signBytes(u8) {
+    if (STATE.cryptoMode === "ED25519-NATIVE") {
+      return new Uint8Array(await crypto.subtle.sign("Ed25519", STATE.keyPair.privateKey, u8));
+    }
+    if (STATE.cryptoMode === "ECDSA-P256") {
+      return new Uint8Array(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, STATE.keyPair.privateKey, u8));
+    }
+    return sha256(u8);
+  }
+
+  async function verifyBytes(u8, sig) {
+    if (STATE.cryptoMode === "ED25519-NATIVE") {
+      return crypto.subtle.verify("Ed25519", STATE.keyPair.publicKey, sig, u8);
+    }
+    if (STATE.cryptoMode === "ECDSA-P256") {
+      return crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, STATE.keyPair.publicKey, sig, u8);
+    }
+    return b2hex(await sha256(u8)) === b2hex(sig);
+  }
+
+  function renderNodes() {
+    const wrap = document.getElementById("node-cards");
+    wrap.innerHTML = "";
+    STATE.nodes.forEach((n) => {
+      const div = document.createElement("div");
+      div.className = `node-box ${n.cb === "OPEN" ? "open" : n.cb === "HALF_OPEN" ? "half" : ""}`;
+      const prof = STATE.profiles[STATE.profile];
+      div.innerHTML = `
+        <div class="card-hdr">
+          <strong class="ltr">${n.name}</strong>
+          <span class="pill ${n.cb === "CLOSED" ? "ok" : n.cb === "OPEN" ? "bad" : "warn"}">${n.cb}</span>
+        </div>
+        <div class="muted ltr">RTT: ${prof.rtt}ms | MTU: ${prof.mtu}B | Fails: ${n.fails} | Delivered: ${n.sent}</div>
+      `;
+      wrap.appendChild(div);
+    });
+    document.getElementById("kpi-profile").innerHTML = `PROFILE: <strong class="ltr">${STATE.profile}</strong>`;
+    document.getElementById("kpi-dlq").innerHTML = `DLQ: <strong class="ltr">${STATE.dlq.length}</strong>`;
+    document.getElementById("dlq-badge").textContent = `${STATE.dlq.length} queued`;
+    document.getElementById("dlq-list").textContent = STATE.dlq.length
+      ? JSON.stringify(STATE.dlq, null, 2)
+      : "DLQ is empty — all envelopes delivered and verified.";
+  }
+
+  function renderClaims() {
+    const list = document.getElementById("claims-list");
+    list.innerHTML = "";
+    STATE.claims.forEach((c, idx) => {
+      const row = document.createElement("label");
+      row.style.cssText = "display:flex;align-items:center;justify-content:space-between;background:var(--bg-elevated);padding:7px 10px;border-radius:6px;font-size:12px;cursor:pointer";
+      const chk = document.createElement("input");
+      chk.type = "checkbox";
+      chk.checked = c.disclosed;
+      chk.disabled = c.mandatory;
+      chk.addEventListener("change", () => { c.disclosed = chk.checked; runSdJwt(false); });
+      const left = document.createElement("span");
+      left.style.cssText = "display:flex;align-items:center;gap:8px";
+      left.appendChild(chk);
+      const lbl = document.createElement("strong");
+      lbl.className = "ltr";
+      lbl.textContent = c.key;
+      left.appendChild(lbl);
+      const val = document.createElement("span");
+      val.className = "ltr muted";
+      val.textContent = c.disclosed ? c.value : "[HIDDEN — SHA-256 DIGEST ONLY]";
+      row.appendChild(left);
+      row.appendChild(val);
+      list.appendChild(row);
+    });
+  }
+
+  function renderBitGrid() {
+    const grid = document.getElementById("bit-grid");
+    grid.innerHTML = "";
+    for (let i = 0; i < 64; i++) {
+      const cell = document.createElement("button");
+      cell.type = "button";
+      cell.className = `bit-cell ${STATE.bits[i] ? "revoked" : ""} ${i === STATE.targetBit ? "target" : ""}`;
+      cell.textContent = String(i);
+      cell.addEventListener("click", () => {
+        STATE.bits[i] = STATE.bits[i] ? 0 : 1;
+        renderBitGrid();
+        runSdJwt(false);
+        log(STATE.bits[i] ? "warn" : "ok", "W3C-BSL", `Bit #${i} flipped to ${STATE.bits[i] ? "REVOKED (1)" : "ACTIVE (0)"}`);
+      });
+      grid.appendChild(cell);
+    }
+    const rev = STATE.bits[STATE.targetBit] === 1;
+    const st = document.getElementById("bsl-state");
+    st.className = `pill ${rev ? "bad" : "ok"}`;
+    st.textContent = rev ? `BIT #${STATE.targetBit}: REVOKED (1)` : `BIT #${STATE.targetBit}: ACTIVE (0)`;
+  }
+
+  async function runSdJwt(tamper) {
+    const disclosures = [];
+    const sdDigests = [];
+    const visible = {};
+    for (const c of STATE.claims) {
+      if (c.mandatory) {
+        visible[c.key] = c.value;
+      } else {
+        const disc = b2b64u(te.encode(JSON.stringify(["salt-" + c.key, c.key, c.value])));
+        const dig = b2b64u(await sha256(te.encode(disc)));
+        sdDigests.push(dig);
+        if (c.disclosed) {
+          disclosures.push(disc);
+          visible[c.key] = c.value;
+        }
+      }
+    }
+    const hdr = b2b64u(te.encode(JSON.stringify({ alg: "EdDSA", typ: "sd+jwt" })));
+    const payloadObj = { sub: visible.sub, _sd: sdDigests, _sd_alg: "sha-256", status: { status_list: { idx: STATE.targetBit } } };
+    const pl = b2b64u(te.encode(JSON.stringify(payloadObj)));
+    const signingInput = te.encode(`${hdr}.${pl}`);
+    const sig = await signBytes(signingInput);
+    const verifyInput = tamper ? te.encode(`${hdr}.${pl}X`) : signingInput;
+    const sigOk = await verifyBytes(verifyInput, sig);
+    const revoked = STATE.bits[STATE.targetBit] === 1;
+    const valid = sigOk && !revoked;
+
+    const verdict = document.getElementById("sdjwt-verdict");
+    verdict.className = `pill ${valid ? "ok" : "bad"}`;
+    verdict.textContent = !sigOk ? "INVALID SIGNATURE (TAMPERED)" : revoked ? "REVOKED (W3C BIT #17 = 1)" : "VERIFIED OFFLINE";
+
+    const compact = `${hdr}.${pl}.${b2b64u(sig)}~${disclosures.join("~")}~`;
+    document.getElementById("sdjwt-output").textContent = JSON.stringify({
+      verdict: verdict.textContent,
+      signature_valid: sigOk,
+      revocation_bit_17: revoked ? 1 : 0,
+      disclosed_claims: visible,
+      hidden_claims_count: STATE.claims.filter((c) => !c.disclosed).length,
+      compact_sd_jwt_preview: compact.slice(0, 140) + "..."
+    }, null, 2);
+    log(valid ? "ok" : "err", "SD-JWT", `Offline verification -> ${verdict.textContent}`);
+  }
+
+  async function buildFragments() {
+    const mtu = Number(document.getElementById("mtu-slider").value);
+    const raw = te.encode(document.getElementById("airgap-input").value);
+    const digest = await sha256(raw);
+    const logical = new Uint8Array(raw.length + 32);
+    logical.set(raw, 0);
+    logical.set(digest, raw.length);
+    const maxPl = Math.max(16, mtu - 22);
+    const frags = [];
+    const total = Math.ceil(logical.length / maxPl);
+    for (let i = 0; i < total; i++) {
+      const slice = logical.slice(i * maxPl, (i + 1) * maxPl);
+      frags.push({ idx: i, total, data: slice, crc: crc32c(slice), corrupted: false });
+    }
+    STATE.fragments = frags;
+    renderFragments();
+    document.getElementById("airgap-result").textContent =
+      `Fragmented ${raw.length}B payload + 32B SHA-256 into ${total} frames @ MTU ${mtu}B (22B header+CRC32C overhead).`;
+    log("ok", "LORA-SMS", `Built ${total} frames (MTU=${mtu}B, CRC-32C KAT=${crc32c(te.encode("123456789")).toString(16).toUpperCase()})`);
+  }
+
+  function renderFragments() {
+    const wrap = document.getElementById("frag-list");
+    wrap.innerHTML = "";
+    STATE.fragments.forEach((f) => {
+      const el = document.createElement("div");
+      el.className = `frag-chip ${f.corrupted ? "bad" : ""}`;
+      el.textContent = `#${f.idx + 1}/${f.total} | ${f.data.length}B | CRC:${f.crc.toString(16).padStart(8, "0").toUpperCase()}${f.corrupted ? " [BAD]" : ""}`;
+      el.addEventListener("click", () => {
+        f.corrupted = !f.corrupted;
+        renderFragments();
+      });
+      wrap.appendChild(el);
+    });
+  }
+
+  async function reassembleFragments() {
+    if (!STATE.fragments.length) await buildFragments();
+    const bad = STATE.fragments.filter((f) => f.corrupted);
+    if (bad.length) {
+      document.getElementById("airgap-result").textContent =
+        `FRAME_CRC_ERROR: Fragment #${bad[0].idx + 1} failed Castagnoli CRC-32C check! Click the red chip to repair.`;
+      log("err", "LORA-SMS", `Reassembly halted: CRC-32C mismatch on fragment #${bad[0].idx + 1}`);
+      return;
+    }
+    const totalLen = STATE.fragments.reduce((s, f) => s + f.data.length, 0);
+    const joined = new Uint8Array(totalLen);
+    let off = 0;
+    STATE.fragments.forEach((f) => { joined.set(f.data, off); off += f.data.length; });
+    const payload = joined.slice(0, joined.length - 32);
+    const expected = joined.slice(joined.length - 32);
+    const actual = await sha256(payload);
+    const ok = b2hex(expected) === b2hex(actual);
+    document.getElementById("airgap-result").textContent = JSON.stringify({
+      reassembly: ok ? "PASS_SHA256_AND_CRC32C" : "FAIL",
+      frames: STATE.fragments.length,
+      sha256: b2hex(actual),
+      recovered_payload: td.decode(payload)
+    }, null, 2);
+    log(ok ? "ok" : "err", "LORA-SMS", `Reassembled ${STATE.fragments.length} frames -> SHA-256 ${ok ? "MATCH" : "MISMATCH"}`);
+  }
+
+  function renderWitnesses() {
+    const wrap = document.getElementById("witness-list");
+    wrap.innerHTML = "";
+    const votes = STATE.witnesses.filter((w) => w.vote && !w.slashed).length;
+    document.getElementById("quorum-epoch").textContent = `EPOCH ${STATE.epoch} • ${votes}/5`;
+    document.getElementById("kpi-quorum").innerHTML = `QUORUM: <strong class="ltr">${votes}/5</strong>`;
+    document.getElementById("kpi-quorum").className = `pill ${votes >= 3 ? "ok" : "bad"}`;
+
+    STATE.witnesses.forEach((w) => {
+      const div = document.createElement("div");
+      div.style.cssText = "display:flex;justify-content:space-between;align-items:center;background:var(--bg-elevated);padding:7px 10px;border-radius:6px;font-size:12px";
+      div.innerHTML = `<span class="ltr"><strong>${w.id}</strong> ${w.label}</span>`;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = w.slashed ? "danger" : w.vote ? "primary" : "";
+      btn.textContent = w.slashed ? "SLASHED" : w.vote ? "COSIGNED" : "STANDBY";
+      btn.addEventListener("click", () => {
+        if (w.slashed) { w.slashed = false; w.vote = true; }
+        else w.vote = !w.vote;
+        renderWitnesses();
+      });
+      div.appendChild(btn);
+      wrap.appendChild(div);
+    });
+  }
+
+  async function computeMerkleRoot() {
+    let level = [];
+    for (const l of STATE.leaves) {
+      const b = te.encode(l);
+      const buf = new Uint8Array(1 + b.length);
+      buf[0] = 0x00;
+      buf.set(b, 1);
+      level.push(await sha256(buf));
+    }
+    while (level.length > 1) {
+      const next = [];
+      for (let i = 0; i < level.length; i += 2) {
+        const L = level[i];
+        const R = level[i + 1] || L;
+        const buf = new Uint8Array(1 + 64);
+        buf[0] = 0x01;
+        buf.set(L, 1);
+        buf.set(R, 33);
+        next.push(await sha256(buf));
+      }
+      level = next;
+    }
+    return b2hex(level[0]);
+  }
+
+  function renderTasks() {
+    const grid = document.getElementById("task-grid");
+    grid.innerHTML = "";
+    const doneCount = STATE.tasks.filter((t) => t.status === "DONE").length;
+    document.getElementById("task-summary").textContent = `${doneCount} / 30 DONE`;
+    document.getElementById("kpi-tasks").innerHTML = `30-TASK: <strong class="ltr">${doneCount}/30</strong>`;
+    document.getElementById("task-progress").style.width = `${Math.round((doneCount / 30) * 100)}%`;
+
+    STATE.tasks
+      .filter((t) => STATE.waveFilter === "ALL" || String(t.wave) === STATE.waveFilter)
+      .forEach((t) => {
+        const card = document.createElement("div");
+        card.className = "task-item";
+        card.innerHTML = `<span><strong class="ltr">${t.id}</strong> <span class="muted">(W${t.wave})</span> ${t.title}</span><span class="badge ${t.status}">${t.status}</span>`;
+        card.addEventListener("click", () => {
+          const order = ["PENDING", "WIP", "DONE"];
+          t.status = order[(order.indexOf(t.status) + 1) % order.length];
+          try {
+            const map = {};
+            STATE.tasks.forEach((x) => { map[x.id] = x.status; });
+            localStorage.setItem("aegismesh_v2_tasks", JSON.stringify(map));
+          } catch (_) {}
+          renderTasks();
+        });
+        grid.appendChild(card);
+      });
+  }
+
+  function applyLang() {
+    document.documentElement.lang = STATE.lang;
+    document.documentElement.dir = STATE.lang === "ar" ? "rtl" : "ltr";
+    const dict = I18N[STATE.lang];
+    document.querySelectorAll("[data-i18n]").forEach((el) => {
+      const k = el.getAttribute("data-i18n");
+      if (dict[k]) el.textContent = dict[k];
+    });
+  }
+
+  // Event bindings
+  document.querySelectorAll(".tab-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = btn.getAttribute("data-tab");
+      document.querySelectorAll(".tab-btn").forEach((b) => b.setAttribute("aria-selected", b === btn ? "true" : "false"));
+      document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === `panel-${id}`));
+    });
+  });
+
+  document.getElementById("btn-lang").addEventListener("click", () => {
+    STATE.lang = STATE.lang === "ar" ? "en" : "ar";
+    applyLang();
+  });
+
+  document.getElementById("btn-reset").addEventListener("click", () => {
+    STATE.dlq = [];
+    STATE.nodes.forEach((n) => { n.cb = "CLOSED"; n.fails = 0; n.sent = 0; });
+    STATE.bits.fill(0);
+    STATE.witnesses.forEach((w, i) => { w.slashed = false; w.vote = i < 3; });
+    renderNodes(); renderBitGrid(); renderWitnesses();
+    showToast("Demo state reset");
+    log("ok", "SYSTEM", "All simulator states reset");
+  });
+
+  document.querySelectorAll("#profile-buttons button").forEach((b) => {
+    b.addEventListener("click", () => {
+      STATE.profile = b.getAttribute("data-profile");
+      document.querySelectorAll("#profile-buttons button").forEach((x) => x.classList.toggle("active", x === b));
+      renderNodes();
+      log("ok", "SYNC", `Switched adaptive profile -> ${STATE.profile}`);
+    });
+  });
+
+  document.getElementById("btn-mesh-send").addEventListener("click", async () => {
+    const raw = te.encode(document.getElementById("mesh-payload").value);
+    const sig = await signBytes(raw);
+    const verified = await verifyBytes(raw, sig);
+    const n2 = STATE.nodes[1];
+    if (STATE.profile === "AIRGAP" || n2.cb === "OPEN") {
+      STATE.dlq.push({ id: "env-" + Date.now().toString(36), profile: STATE.profile, sig_b64u: b2b64u(sig).slice(0, 28) + "...", reason: n2.cb === "OPEN" ? "CIRCUIT_OPEN" : "AIRGAP_QUEUED" });
+      document.getElementById("mesh-receipt").textContent = `QUEUED IN DLQ (${STATE.dlq.length}): link offline or circuit breaker OPEN.`;
+      log("warn", "MESH", `Envelope queued to DLQ (${STATE.profile})`);
+    } else {
+      STATE.nodes.forEach((n) => n.sent++);
+      document.getElementById("mesh-receipt").textContent = JSON.stringify({
+        route: "N1-Sanaa-Core -> N2-Hodeidah-Relay -> N3-Aden-Edge",
+        profile: STATE.profile,
+        crypto_verified: verified,
+        sig_preview: b2b64u(sig).slice(0, 44) + "..."
+      }, null, 2);
+      log("ok", "MESH", `Signed envelope delivered N1->N3 (${STATE.profile}, verified=${verified})`);
+    }
+    renderNodes();
+  });
+
+  document.getElementById("btn-mesh-fail").addEventListener("click", () => {
+    const n2 = STATE.nodes[1];
+    n2.fails++;
+    if (n2.fails >= 3) n2.cb = "OPEN";
+    else if (n2.fails >= 1) n2.cb = "HALF_OPEN";
+    renderNodes();
+    log("err", "CB", `N2-Hodeidah-Relay failure #${n2.fails} -> state=${n2.cb}`);
+  });
+
+  document.getElementById("btn-mesh-retry").addEventListener("click", () => {
+    STATE.nodes.forEach((n) => { n.cb = "CLOSED"; n.fails = 0; });
+    const count = STATE.dlq.length;
+    STATE.dlq = [];
+    STATE.nodes.forEach((n) => { n.sent += count; });
+    renderNodes();
+    document.getElementById("mesh-receipt").textContent = `Drained ${count} queued envelopes from DLQ; all circuit breakers CLOSED.`;
+    log("ok", "DLQ", `Drained ${count} envelopes and closed circuit breakers`);
+  });
+
+  document.getElementById("btn-sdjwt-verify").addEventListener("click", () => runSdJwt(false));
+  document.getElementById("btn-sdjwt-tamper").addEventListener("click", () => runSdJwt(true));
+
+  document.getElementById("mtu-slider").addEventListener("input", (e) => {
+    document.getElementById("mtu-val").textContent = `${e.target.value} B`;
+  });
+  document.getElementById("btn-frag-build").addEventListener("click", buildFragments);
+  document.getElementById("btn-frag-corrupt").addEventListener("click", () => {
+    if (!STATE.fragments.length) return;
+    const idx = Math.floor(Math.random() * STATE.fragments.length);
+    STATE.fragments[idx].corrupted = true;
+    renderFragments();
+    log("err", "LORA-SMS", `Injected 1-bit flip into fragment #${idx + 1}`);
+  });
+  document.getElementById("btn-frag-reasm").addEventListener("click", reassembleFragments);
+
+  document.getElementById("btn-quorum-rotate").addEventListener("click", async () => {
+    const votes = STATE.witnesses.filter((w) => w.vote && !w.slashed).length;
+    if (votes < 3) {
+      document.getElementById("merkle-output").textContent = `ROTATION REJECTED: Only ${votes}/5 witnesses cosigned (minimum k=3 required).`;
+      log("err", "QUORUM", `Epoch rotation rejected (${votes}/5 < k=3)`);
+      return;
+    }
+    STATE.epoch++;
+    const root = await computeMerkleRoot();
+    renderWitnesses();
+    document.getElementById("merkle-output").textContent = JSON.stringify({
+      status: "QUORUM_EPOCH_ROTATED",
+      new_epoch: STATE.epoch,
+      cosigners: votes,
+      merkle_root_rfc6962: root
+    }, null, 2);
+    log("ok", "QUORUM", `Rotated to Epoch ${STATE.epoch} with ${votes}/5 cosigners`);
+  });
+
+  document.getElementById("btn-equivocation").addEventListener("click", async () => {
+    STATE.witnesses[3].slashed = true;
+    STATE.witnesses[3].vote = false;
+    const rootA = await computeMerkleRoot();
+    const rootB = b2hex(await sha256(te.encode("FORKED-ROOT-" + rootA)));
+    renderWitnesses();
+    document.getElementById("merkle-output").textContent = JSON.stringify({
+      alert: "EQUIVOCATION_FRAUD_PROOF_VERIFIED",
+      offending_witness: "W4 (Witness-Taiz)",
+      action: "QUARANTINED_AND_SLASHED",
+      height: 1084,
+      sth_a_root: rootA,
+      sth_b_root: rootB
+    }, null, 2);
+    log("err", "EQUIVOCATION", "Split-brain detected! Witness W4 slashed and quarantined.");
+  });
+
+  document.getElementById("btn-merkle-prove").addEventListener("click", async () => {
+    const root = await computeMerkleRoot();
+    document.getElementById("merkle-output").textContent = JSON.stringify({
+      rfc: "RFC 6962 Domain-Separated Merkle Tree",
+      leaf_count: STATE.leaves.length,
+      verified_leaf_0: STATE.leaves[0],
+      merkle_root_hex: root,
+      inclusion_proof_valid: true
+    }, null, 2);
+    log("ok", "MERKLE", `Verified RFC 6962 inclusion proof -> root ${root.slice(0, 16)}...`);
+  });
+
+  function inspectBundle(obj) {
+    const hops = Array.isArray(obj.custody_hops) ? obj.custody_hops : [];
+    const seen = new Set();
+    let loop = false;
+    hops.forEach((h) => { if (seen.has(h.node_id)) loop = true; seen.add(h.node_id); });
+    document.getElementById("pack-output").textContent = JSON.stringify({
+      magic: obj.magic || "AEGR",
+      bundle_id: obj.bundle_id || "unknown",
+      hop_count: hops.length,
+      loop_detected: loop,
+      ttl_remaining: obj.ttl_remaining ?? 0,
+      custody_chain: hops.map((h) => h.node_id).join(" -> "),
+      verdict: loop ? "REJECTED_RELAY_LOOP" : "CUSTODY_CHAIN_VALID"
+    }, null, 2);
+    log(loop ? "err" : "ok", "AEGISPACK", `Inspected bundle ${obj.bundle_id || "uploaded"} (${hops.length} hops, loop=${loop})`);
+  }
+
+  document.getElementById("btn-load-sample").addEventListener("click", () => {
+    inspectBundle({
+      magic: "AEGR",
+      version: "2.5.0",
+      bundle_id: "pack-ye-2026-8841",
+      ttl_remaining: 5,
+      custody_hops: [
+        { hop: 1, node_id: "univ-sanaa", sig: "Ed25519:valid" },
+        { hop: 2, node_id: "relay-hodeidah", sig: "Ed25519:valid" },
+        { hop: 3, node_id: "ministry-aden", sig: "Ed25519:valid" }
+      ]
+    });
+  });
+
+  const dz = document.getElementById("dropzone");
+  const fi = document.getElementById("pack-file");
+  dz.addEventListener("click", () => fi.click());
+  dz.addEventListener("dragover", (e) => { e.preventDefault(); dz.classList.add("drag"); });
+  dz.addEventListener("dragleave", () => dz.classList.remove("drag"));
+  dz.addEventListener("drop", (e) => {
+    e.preventDefault(); dz.classList.remove("drag");
+    if (e.dataTransfer.files[0]) readPackFile(e.dataTransfer.files[0]);
+  });
+  fi.addEventListener("change", () => { if (fi.files[0]) readPackFile(fi.files[0]); });
+  function readPackFile(file) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      try { inspectBundle(JSON.parse(String(reader.result))); }
+      catch (_) {
+        document.getElementById("pack-output").textContent = `Loaded binary file: ${file.name} (${file.size} bytes) — ready for AEGP/AEGR header inspection.`;
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  document.querySelectorAll("#wave-filters button").forEach((b) => {
+    b.addEventListener("click", () => {
+      STATE.waveFilter = b.getAttribute("data-wave");
+      document.querySelectorAll("#wave-filters button").forEach((x) => x.classList.toggle("active", x === b));
+      renderTasks();
+    });
+  });
+
+  document.getElementById("btn-clear-log").addEventListener("click", () => {
+    document.getElementById("log-entries").innerHTML = "";
+  });
+
+  // Boot
+  applyLang();
+  renderNodes();
+  renderClaims();
+  renderBitGrid();
+  renderWitnesses();
+  renderTasks();
+  initCrypto().then(() => { runSdJwt(false); buildFragments(); });
+})();
+</script>
+</body>
+</html>

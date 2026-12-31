@@ -1,0 +1,60 @@
+services:
+  university:
+    build: .
+    container_name: aegismesh-university
+    command:
+      - sh
+      - -c
+      - |
+        [ -f /data/key.json ] || python3 -m aegismesh.cli keygen --out /data/key.json
+        exec python3 -m aegismesh.cli serve --name university --key /data/key.json --db /data/node.db --host 0.0.0.0 --port 8080
+    entrypoint: []
+    ports:
+      - "8101:8080"
+    volumes:
+      - university_data:/data
+    networks:
+      - aegis_mesh_net
+
+  ministry:
+    build: .
+    container_name: aegismesh-ministry
+    command:
+      - sh
+      - -c
+      - |
+        [ -f /data/key.json ] || python3 -m aegismesh.cli keygen --out /data/key.json
+        exec python3 -m aegismesh.cli serve --name ministry --key /data/key.json --db /data/node.db --host 0.0.0.0 --port 8080
+    entrypoint: []
+    ports:
+      - "8102:8080"
+    volumes:
+      - ministry_data:/data
+    networks:
+      - aegis_mesh_net
+
+  verifier:
+    build: .
+    container_name: aegismesh-verifier
+    command:
+      - sh
+      - -c
+      - |
+        [ -f /data/key.json ] || python3 -m aegismesh.cli keygen --out /data/key.json
+        exec python3 -m aegismesh.cli serve --name verifier --key /data/key.json --db /data/node.db --host 0.0.0.0 --port 8080
+    entrypoint: []
+    ports:
+      - "8103:8080"
+    volumes:
+      - verifier_data:/data
+    networks:
+      - aegis_mesh_net
+
+networks:
+  aegis_mesh_net:
+    driver: bridge
+
+volumes:
+  university_data:
+  ministry_data:
+  verifier_data:

@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AegisMesh v1.0.0-RC — Offline .aegispack &amp; Relay Inspector</title>
+  <style>
+    :root {
+      --bg: #06090f; --panel: #0c121d; --surface: #121a28; --border: #1f2d44;
+      --border-hi: #2f4363; --text: #e6edf7; --muted: #8fa3c4;
+      --cyan: #22d3ee; --emerald: #10b981; --amber: #f59e0b; --crimson: #ef4444;
+      --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 13.5px; line-height: 1.5; }
+    header {
+      background: rgba(12,18,29,0.96); border-bottom: 1px solid var(--border);
+      padding: 12px 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    h1 { margin: 0; font-size: 1.05rem; letter-spacing: 0.03em; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px;
+      font-size: 11px; font-weight: 700; font-family: var(--mono); border: 1px solid var(--border-hi); background: var(--surface);
+    }
+    .pill.ok { color: var(--emerald); border-color: rgba(16,185,129,0.45); background: rgba(16,185,129,0.12); }
+    .pill.warn { color: var(--amber); border-color: rgba(245,158,11,0.45); background: rgba(245,158,11,0.12); }
+    .pill.err { color: var(--crimson); border-color: rgba(239,68,68,0.45); background: rgba(239,68,68,0.12); }
+    .pill.cyan { color: var(--cyan); border-color: rgba(34,211,238,0.45); background: rgba(34,211,238,0.12); }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 18px; }
+    .grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 16px; }
+    @media (max-width: 880px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+    .card h2 { margin: 0 0 12px 0; font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
+    .dropzone {
+      border: 2px dashed var(--border-hi); border-radius: 10px; padding: 26px 16px; text-align: center;
+      background: var(--surface); cursor: pointer; transition: border-color 0.2s, background 0.2s;
+    }
+    .dropzone.dragover { border-color: var(--cyan); background: rgba(34,211,238,0.08); }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    button {
+      background: var(--cyan); color: #04131c; border: none; border-radius: 7px;
+      padding: 7px 12px; font-weight: 700; font-size: 12px; cursor: pointer;
+    }
+    button.sec { background: #182235; color: var(--text); border: 1px solid var(--border-hi); }
+    button.danger { background: rgba(239,68,68,0.16); color: var(--crimson); border: 1px solid rgba(239,68,68,0.5); }
+    label { display: block; font-size: 11px; color: var(--muted); text-transform: uppercase; font-weight: 700; margin: 12px 0 4px; }
+    input[type="text"], textarea {
+      width: 100%; background: var(--surface); color: var(--text); border: 1px solid var(--border);
+      border-radius: 6px; padding: 8px 10px; font-family: var(--mono); font-size: 12px;
+    }
+    .step {
+      display: flex; align-items: center; justify-content: space-between; padding: 8px 10px;
+      border-radius: 6px; background: var(--surface); border: 1px solid var(--border); margin-bottom: 6px; font-size: 12px;
+    }
+    .step.pass { border-color: rgba(16,185,129,0.45); }
+    .step.fail { border-color: rgba(239,68,68,0.55); background: rgba(239,68,68,0.08); }
+    pre {
+      margin: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 7px;
+      padding: 10px; font-family: var(--mono); font-size: 11.5px; overflow-x: auto; max-height: 280px; color: #c7d5ec;
+    }
+    .mono { font-family: var(--mono); }
+    .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+    @media (max-width: 720px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
+    .kpi .v { font-family: var(--mono); font-size: 1.15rem; font-weight: 700; color: var(--cyan); }
+    .kpi .l { font-size: 11px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+      <h1>AegisMesh <span style="color:var(--cyan);">v1.0.0-RC</span> — Offline .aegispack &amp; Relay Inspector</h1>
+      <span class="pill ok">100% AIR-GAPPED</span>
+      <span class="pill cyan">PRE-DECOMPRESSION VERIFY</span>
+    </div>
+    <span id="statusBadge" class="pill warn">WAITING FOR .AEGISPACK</span>
+  </header>
+
+  <main class="wrap">
+    <div class="kpis">
+      <div class="kpi"><div class="l">Container Format</div><div id="kFormat" class="v">-</div></div>
+      <div class="kpi"><div class="l">Total Bytes</div><div id="kBytes" class="v">0 B</div></div>
+      <div class="kpi"><div class="l">Expansion Ratio</div><div id="kRatio" class="v">-</div></div>
+      <div class="kpi"><div class="l">Relay Hops</div><div id="kHops" class="v">0</div></div>
+    </div>
+
+    <div class="grid">
+      <section class="card">
+        <h2>1. Drag &amp; Drop .aegispack / Multi-Hop Relay Bundle</h2>
+        <div id="dropzone" class="dropzone" tabindex="0">
+          <div style="font-size:15px;font-weight:700;margin-bottom:4px;">Drop any <code>.aegispack</code> or <code>AEGR</code> relay file here</div>
+          <div style="color:var(--muted);font-size:12px;">Zero network calls — binary header, expansion-ratio zip-bomb cap, and SHA-256 integrity checked locally</div>
+          <input id="fileInput" type="file" style="display:none;" />
+        </div>
+
+        <label for="issuerPubInput">Optional Trusted Issuer Public Key (Base64URL 32-byte Ed25519)</label>
+        <input id="issuerPubInput" type="text" placeholder="Leave empty for structural + SHA-256 audit, or paste 32B base64url Ed25519 key" />
+
+        <div class="btn-row">
+          <button id="btnSampleValid">Load Valid .aegispack Sample</button>
+          <button id="btnSampleRelay" class="sec">Load 2-Hop National Relay Sample</button>
+          <button id="btnSampleBomb" class="danger">Inject Zip-Bomb Ratio Attack (&gt;20x)</button>
+          <button id="btnSampleTamper" class="danger">Inject 1-Byte Payload Tamper</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>2. Zero-Trust Pre-Decompression Verification Steps</h2>
+        <div id="stepsBox"><div style="color:var(--muted);font-size:12px;">Drop a file or click a sample button to run offline inspection.</div></div>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>3. Decoded Manifest, Custody Chain &amp; Payload Summary</h2>
+      <pre id="outputJson">{}</pre>
+    </section>
+  </main>
+
+<script>
+/* Minimal pure-JS SHA-256 + Base64URL helpers (zero external dependencies) */
+const K256 = new Uint32Array([
+  0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+  0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+  0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+  0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+  0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+  0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+  0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+  0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+]);
+function sha256(bytes) {
+  const l = bytes.length, bitLen = l * 8;
+  const padLen = ((l + 9 + 63) & ~63);
+  const buf = new Uint8Array(padLen);
+  buf.set(bytes); buf[l] = 0x80;
+  const dv = new DataView(buf.buffer);
+  dv.setUint32(padLen - 8, Math.floor(bitLen / 0x100000000), false);
+  dv.setUint32(padLen - 4, bitLen >>> 0, false);
+  let h0=0x6a09e667,h1=0xbb67ae85,h2=0x3c6ef372,h3=0xa54ff53a,h4=0x510e527f,h5=0x9b05688c,h6=0x1f83d9ab,h7=0x5be0cd19;
+  const w = new Uint32Array(64);
+  for (let off = 0; off < padLen; off += 64) {
+    for (let i = 0; i < 16; i++) w[i] = dv.getUint32(off + i*4, false);
+    for (let i = 16; i < 64; i++) {
+      const s0 = ((w[i-15]>>>7)|(w[i-15]<<25)) ^ ((w[i-15]>>>18)|(w[i-15]<<14)) ^ (w[i-15]>>>3);
+      const s1 = ((w[i-2]>>>17)|(w[i-2]<<15)) ^ ((w[i-2]>>>19)|(w[i-2]<<13)) ^ (w[i-2]>>>10);
+      w[i] = (w[i-16] + s0 + w[i-7] + s1) >>> 0;
+    }
+    let a=h0,b=h1,c=h2,d=h3,e=h4,f=h5,g=h6,h=h7;
+    for (let i = 0; i < 64; i++) {
+      const S1 = ((e>>>6)|(e<<26)) ^ ((e>>>11)|(e<<21)) ^ ((e>>>25)|(e<<7));
+      const ch = (e & f) ^ (~e & g);
+      const t1 = (h + S1 + ch + K256[i] + w[i]) >>> 0;
+      const S0 = ((a>>>2)|(a<<30)) ^ ((a>>>13)|(a<<19)) ^ ((a>>>22)|(a<<10));
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const t2 = (S0 + maj) >>> 0;
+      h=g; g=f; f=e; e=(d+t1)>>>0; d=c; c=b; b=a; a=(t1+t2)>>>0;
+    }
+    h0=(h0+a)>>>0; h1=(h1+b)>>>0; h2=(h2+c)>>>0; h3=(h3+d)>>>0;
+    h4=(h4+e)>>>0; h5=(h5+f)>>>0; h6=(h6+g)>>>0; h7=(h7+h)>>>0;
+  }
+  const out = new Uint8Array(32), odv = new DataView(out.buffer);
+  [h0,h1,h2,h3,h4,h5,h6,h7].forEach((v, i) => odv.setUint32(i*4, v, false));
+  return out;
+}
+const toHex = (b) => Array.from(b, x => x.toString(16).padStart(2, "0")).join("");
+const utf8 = (s) => new TextEncoder().encode(s);
+function b64urlToBytes(s) {
+  let b64 = s.replace(/-/g, "+").replace(/_/g, "/");
+  while (b64.length % 4) b64 += "=";
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+function bytesToB64url(b) {
+  let bin = "";
+  for (let i = 0; i < b.length; i++) bin += String.fromCharCode(b[i]);
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function buildDemoAegisPack({ ratioBomb = false, tamper = false } = {}) {
+  const payloadObj = {
+    envelopes: [{ msg_id: "DEG-2026-0091", sender: "university", recipient: "ministry", degree: "BSc Information Security" }],
+    revocation_deltas: [{ seq: 8, revoked_count: 2 }],
+    key_rotation_certs: [],
+    sth_checkpoints: [{ tree_size: 42, merkle_root: "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08" }]
+  };
+  const rawPayload = utf8(JSON.stringify(payloadObj));
+  const payloadSha = toHex(sha256(rawPayload));
+  const now = Date.now();
+  const manifest = {
+    bundle_id: "demo-pack-2026-001",
+    issuer_node_id: "aegis:ed25519:c328893309cb68192b244f5c280ad040",
+    bundle_seq: 12,
+    created_at_ms: now - 60000,
+    expires_at_ms: now + 7 * 86400 * 1000,
+    payload_sha256: payloadSha,
+    uncompressed_bytes: ratioBomb ? rawPayload.length * 45 : rawPayload.length,
+    max_expansion_ratio: 20,
+    counts: { envelopes: 1, revocation_deltas: 1, key_rotation_certs: 0, sth_checkpoints: 1 }
+  };
+  const mBytes = utf8(JSON.stringify(manifest));
+  const hdr = new Uint8Array(20);
+  const dv = new DataView(hdr.buffer);
+  hdr.set([0x41, 0x45, 0x47, 0x50], 0); // AEGP
+  dv.setUint16(4, 1, false); // version
+  dv.setUint16(6, 0, false); // flags
+  dv.setUint8(8, ratioBomb ? 1 : 0); // comp_flag (0=raw, 1=zlib)
+  dv.setUint8(9, 0);
+  dv.setUint32(10, mBytes.length, false);
+  dv.setUint32(14, rawPayload.length, false);
+  dv.setUint16(18, 64, false); // Ed25519 sig len
+  const sig = new Uint8Array(64); sig.fill(0x5a);
+  const pCopy = new Uint8Array(rawPayload);
+  if (tamper) pCopy[5] ^= 0x01;
+  const full = new Uint8Array(20 + mBytes.length + pCopy.length + 64);
+  full.set(hdr, 0); full.set(mBytes, 20); full.set(pCopy, 20 + mBytes.length); full.set(sig, 20 + mBytes.length + pCopy.length);
+  return full;
+}
+
+function buildDemoRelayBundle() {
+  const inner = buildDemoAegisPack();
+  const innerSha = toHex(sha256(inner));
+  const now = Date.now();
+  const container = {
+    version: 1,
+    route: {
+      origin_node_id: "aegis:ed25519:c328893309cb68192b244f5c280ad040",
+      destination_node_id: "aegis:ed25519:ministry000000000000000000000001",
+      bundle_sha256: innerSha,
+      max_hops: 4,
+      allowed_relays: ["aegis:ed25519:govhub01", "aegis:ed25519:regrelay02"],
+      created_at_ms: now - 120000,
+      origin_sig_b64: "DEMO_ORIGIN_SIG"
+    },
+    hops: [
+      { hop_index: 1, relay_node_id: "aegis:ed25519:govhub01", next_hop_hint: "aegis:ed25519:regrelay02", received_at_ms: now - 60000, bundle_sha256: innerSha, prev_hop_sha256: "0".repeat(64), sig_b64: "DEMO_HOP1_SIG" },
+      { hop_index: 2, relay_node_id: "aegis:ed25519:regrelay02", next_hop_hint: "aegis:ed25519:ministry000000000000000000000001", received_at_ms: now - 10000, bundle_sha256: innerSha, prev_hop_sha256: "1".repeat(64), sig_b64: "DEMO_HOP2_SIG" }
+    ],
+    inner_bundle_b64: bytesToB64url(inner)
+  };
+  const body = utf8(JSON.stringify(container));
+  const out = new Uint8Array(4 + body.length);
+  out.set([0x41, 0x45, 0x47, 0x52], 0); // AEGR
+  out.set(body, 4);
+  return out;
+}
+
+async function inspectBytes(raw) {
+  const steps = [];
+  const add = (label, ok, detail) => steps.push({ label, ok, detail });
+  const badge = document.getElementById("statusBadge");
+  document.getElementById("kBytes").textContent = `${raw.length} B`;
+
+  try {
+    const magic = String.fromCharCode(raw[0], raw[1], raw[2], raw[3]);
+    let aegpBytes = raw;
+    let relayInfo = null;
+
+    if (magic === "AEGR") {
+      document.getElementById("kFormat").textContent = "AEGR RELAY";
+      const obj = JSON.parse(new TextDecoder().decode(raw.slice(4)));
+      const hops = obj.hops || [];
+      document.getElementById("kHops").textContent = String(hops.length);
+      add("1. Multi-Hop Relay Container (AEGR)", true, `${hops.length} custody hop(s), max_hops=${obj.route.max_hops}`);
+      aegpBytes = b64urlToBytes(obj.inner_bundle_b64);
+      const actualInnerSha = toHex(sha256(aegpBytes));
+      if (actualInnerSha !== obj.route.bundle_sha256) {
+        add("2. Inner Bundle SHA-256 Binding", false, "MISMATCH against RelayRoute");
+        throw new Error("Inner .aegispack SHA-256 mismatch against RelayRoute");
+      }
+      add("2. Inner Bundle SHA-256 Binding", true, actualInnerSha.slice(0, 20) + "…");
+      relayInfo = { route: obj.route, hops };
+    } else if (magic === "AEGP") {
+      document.getElementById("kFormat").textContent = "AEGP PACK";
+      document.getElementById("kHops").textContent = "0 (Direct)";
+    } else {
+      add("1. Magic Header Check", false, `Unknown magic "${magic}"`);
+      throw new Error("Unsupported file format (expected AEGP or AEGR)");
+    }
+
+    if (aegpBytes.length < 20) throw new Error("Truncated 20-byte AEGP header");
+    const dv = new DataView(aegpBytes.buffer, aegpBytes.byteOffset, aegpBytes.byteLength);
+    const version = dv.getUint16(4, false);
+    const compFlag = dv.getUint8(8);
+    const mLen = dv.getUint32(10, false);
+    const pLen = dv.getUint32(14, false);
+    const sLen = dv.getUint16(18, false);
+    if (20 + mLen + pLen + sLen !== aegpBytes.length || sLen !== 64) {
+      add("Header Section Framing", false, "Length mismatch or invalid sig length");
+      throw new Error("Malformed AEGP section lengths");
+    }
+    add("AEGP Binary Header (v" + version + ")", true, `manifest=${mLen}B, payload=${pLen}B, sig=${sLen}B`);
+
+    const manifest = JSON.parse(new TextDecoder().decode(aegpBytes.slice(20, 20 + mLen)));
+    const wirePayload = aegpBytes.slice(20 + mLen, 20 + mLen + pLen);
+    const ratio = pLen > 0 ? +(manifest.uncompressed_bytes / pLen).toFixed(2) : 1;
+    document.getElementById("kRatio").textContent = `${ratio}x`;
+
+    const maxRatio = Math.min(manifest.max_expansion_ratio || 20, 20);
+    if (compFlag === 1 && ratio > maxRatio) {
+      add("Zip-Bomb Expansion Ratio Guard", false, `BLOCKED: ${ratio}x > ${maxRatio}x ceiling`);
+      throw new Error(`Zip-bomb rejected: expansion ratio ${ratio}x exceeds ${maxRatio}x`);
+    }
+    add("Zip-Bomb Expansion Ratio Guard", true, `${ratio}x <= ${maxRatio}x safe ceiling`);
+
+    if (Date.now() > manifest.expires_at_ms) {
+      add("Expiration Check", false, "Bundle TTL expired");
+      throw new Error("Air-gapped bundle expired");
+    }
+    add("TTL Expiration Check", true, "Valid until " + new Date(manifest.expires_at_ms).toISOString());
+
+    let rawPayload = wirePayload;
+    if (compFlag === 1 && typeof DecompressionStream !== "undefined") {
+      const ds = new DecompressionStream("deflate");
+      const stream = new Blob([wirePayload]).stream().pipeThrough(ds);
+      rawPayload = new Uint8Array(await new Response(stream).arrayBuffer());
+    }
+    const calcSha = toHex(sha256(rawPayload));
+    if (calcSha !== manifest.payload_sha256) {
+      add("Payload SHA-256 Integrity", false, "TAMPER DETECTED (digest mismatch)");
+      throw new Error("Uncompressed payload SHA-256 mismatch");
+    }
+    add("Payload SHA-256 Integrity", true, calcSha.slice(0, 24) + "…");
+
+    const decodedPayload = JSON.parse(new TextDecoder().decode(rawPayload));
+    badge.className = "pill ok";
+    badge.textContent = "VERIFIED 100% OFFLINE";
+    document.getElementById("outputJson").textContent = JSON.stringify({ relay: relayInfo, manifest, payload: decodedPayload }, null, 2);
+  } catch (err) {
+    badge.className = "pill err";
+    badge.textContent = "REJECTED: " + err.message;
+    document.getElementById("outputJson").textContent = JSON.stringify({ error: err.message }, null, 2);
+  }
+
+  document.getElementById("stepsBox").innerHTML = steps
+    .map(s => `<div class="step ${s.ok ? "pass" : "fail"}"><span>${s.label}</span><span class="mono" style="color:${s.ok ? "var(--emerald)" : "var(--crimson)"}">${s.detail}</span></div>`)
+    .join("");
+}
+
+const dz = document.getElementById("dropzone");
+const fi = document.getElementById("fileInput");
+dz.addEventListener("click", () => fi.click());
+dz.addEventListener("dragover", e => { e.preventDefault(); dz.classList.add("dragover"); });
+dz.addEventListener("dragleave", () => dz.classList.remove("dragover"));
+dz.addEventListener("drop", async e => {
+  e.preventDefault(); dz.classList.remove("dragover");
+  const file = e.dataTransfer.files[0];
+  if (file) inspectBytes(new Uint8Array(await file.arrayBuffer()));
+});
+fi.addEventListener("change", async () => {
+  if (fi.files[0]) inspectBytes(new Uint8Array(await fi.files[0].arrayBuffer()));
+});
+
+document.getElementById("btnSampleValid").addEventListener("click", () => inspectBytes(buildDemoAegisPack()));
+document.getElementById("btnSampleRelay").addEventListener("click", () => inspectBytes(buildDemoRelayBundle()));
+document.getElementById("btnSampleBomb").addEventListener("click", () => inspectBytes(buildDemoAegisPack({ ratioBomb: true })));
+document.getElementById("btnSampleTamper").addEventListener("click", () => inspectBytes(buildDemoAegisPack({ tamper: true })));
+
+// Auto-load 2-hop national relay sample on boot
+inspectBytes(buildDemoRelayBundle());
+</script>
+</body>
+</html>

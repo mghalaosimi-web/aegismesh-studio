@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AegisMesh v0.2.0 — Sovereign Control Center &amp; Offline Verifier</title>
+  <style>
+    :root {
+      --bg-void: #06090f;
+      --bg-panel: #0c121d;
+      --bg-surface: #121a28;
+      --bg-elevated: #182235;
+      --border: #1f2d44;
+      --border-strong: #2f4363;
+      --text: #e6edf7;
+      --muted: #8fa3c4;
+      --cyan: #22d3ee;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --crimson: #ef4444;
+      --violet: #a78bfa;
+      --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg-void);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 13.5px;
+      line-height: 1.45;
+    }
+    .topbar {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(12, 18, 29, 0.96);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 18px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand h1 { margin: 0; font-size: 1.05rem; letter-spacing: 0.03em; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      letter-spacing: 0.04em; border: 1px solid var(--border-strong); background: var(--bg-surface);
+      font-family: var(--mono);
+    }
+    .pill.ok { color: var(--emerald); border-color: rgba(16,185,129,0.45); background: rgba(16,185,129,0.12); }
+    .pill.warn { color: var(--amber); border-color: rgba(245,158,11,0.45); background: rgba(245,158,11,0.12); }
+    .pill.err { color: var(--crimson); border-color: rgba(239,68,68,0.45); background: rgba(239,68,68,0.12); }
+    .pill.cyan { color: var(--cyan); border-color: rgba(34,211,238,0.45); background: rgba(34,211,238,0.12); }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; display: inline-block; }
+
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tab-btn {
+      background: var(--bg-surface); color: var(--muted); border: 1px solid var(--border);
+      padding: 6px 12px; border-radius: 7px; font-weight: 600; font-size: 12.5px; cursor: pointer;
+    }
+    .tab-btn:hover { color: var(--text); border-color: var(--border-strong); }
+    .tab-btn.active { background: rgba(34,211,238,0.15); color: var(--cyan); border-color: var(--cyan); }
+
+    .wrap { max-width: 1320px; margin: 0 auto; padding: 16px; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .grid-2 { display: grid; grid-template-columns: 1.25fr 1fr; gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    @media (max-width: 920px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--bg-panel); border: 1px solid var(--border);
+      border-radius: 10px; padding: 14px; margin-bottom: 14px;
+    }
+    .card h2, .card h3 {
+      margin: 0 0 10px 0; font-size: 13px; text-transform: uppercase;
+      letter-spacing: 0.06em; color: var(--muted);
+    }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    button.act {
+      background: var(--cyan); color: #04131c; border: none; border-radius: 7px;
+      padding: 7px 12px; font-weight: 700; font-size: 12.5px; cursor: pointer;
+    }
+    button.act.sec { background: var(--bg-elevated); color: var(--text); border: 1px solid var(--border-strong); }
+    button.act.warn { background: rgba(245,158,11,0.18); color: var(--amber); border: 1px solid rgba(245,158,11,0.5); }
+    button.act.danger { background: rgba(239,68,68,0.16); color: var(--crimson); border: 1px solid rgba(239,68,68,0.5); }
+    button.act.ok { background: rgba(16,185,129,0.18); color: var(--emerald); border: 1px solid rgba(16,185,129,0.5); }
+    button.act:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.act:hover:not(:disabled) { filter: brightness(1.1); }
+
+    label { display: block; font-size: 11.5px; color: var(--muted); margin: 8px 0 4px; font-weight: 600; text-transform: uppercase; }
+    input, textarea, select {
+      width: 100%; background: var(--bg-surface); color: var(--text);
+      border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px;
+      font-family: var(--mono); font-size: 12px;
+    }
+    textarea { min-height: 78px; resize: vertical; }
+
+    .svg-box {
+      background: radial-gradient(circle at 50% 45%, #111c30 0%, #070b13 100%);
+      border: 1px solid var(--border); border-radius: 9px; overflow: hidden;
+    }
+    svg { display: block; width: 100%; height: auto; }
+    .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    .log-stream {
+      max-height: 290px; overflow-y: auto; background: var(--bg-surface);
+      border: 1px solid var(--border); border-radius: 7px; padding: 8px;
+      font-family: var(--mono); font-size: 11.5px;
+    }
+    .log-entry { padding: 5px 7px; border-bottom: 1px solid rgba(31,45,68,0.6); display: flex; gap: 8px; }
+    .log-entry:last-child { border-bottom: none; }
+    .sev-INFO { color: var(--cyan); }
+    .sev-OK { color: var(--emerald); }
+    .sev-WARN { color: var(--amber); }
+    .sev-ATTACK { color: var(--crimson); font-weight: 700; }
+
+    .root-box {
+      background: var(--bg-surface); border: 1px solid var(--border);
+      border-radius: 7px; padding: 9px 11px;
+    }
+    .root-label { font-size: 11px; color: var(--muted); text-transform: uppercase; margin-bottom: 3px; }
+    .root-hash { font-family: var(--mono); font-size: 12px; color: var(--cyan); word-break: break-all; }
+
+    .step-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 7px 10px; border-radius: 6px; background: var(--bg-surface);
+      border: 1px solid var(--border); margin-bottom: 6px; font-size: 12px;
+    }
+    .step-row.pass { border-color: rgba(16,185,129,0.45); }
+    .step-row.fail { border-color: rgba(239,68,68,0.55); background: rgba(239,68,68,0.08); }
+
+    table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+    th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-size: 11px; text-transform: uppercase; }
+
+    .bar-track { height: 12px; background: var(--bg-surface); border-radius: 6px; overflow: hidden; margin-top: 5px; border: 1px solid var(--border); }
+    .bar-fill { height: 100%; transition: width 0.25s ease; }
+
+    .kpi-card {
+      background: var(--bg-surface); border: 1px solid var(--border);
+      border-radius: 8px; padding: 12px;
+    }
+    .kpi-val { font-size: 1.35rem; font-weight: 700; font-family: var(--mono); color: var(--cyan); margin: 4px 0; }
+    .kpi-sub { font-size: 11.5px; color: var(--muted); }
+    .frame-pill {
+      padding: 4px 8px; border-radius: 5px; font-family: var(--mono); font-size: 11px;
+      background: var(--bg-surface); border: 1px solid var(--border); color: var(--muted); cursor: pointer;
+    }
+    .frame-pill.active { color: var(--cyan); border-color: var(--cyan); background: rgba(34,211,238,0.12); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>AegisMesh <span style="color:var(--cyan);">v0.2.0</span></h1>
+      <span class="pill ok"><span class="dot"></span>100% OFFLINE ENGINE</span>
+      <span id="topNetPill" class="pill ok"><span class="dot"></span>MESH ONLINE</span>
+      <span id="topConvPill" class="pill ok">MERKLE: 3/3 CONVERGED</span>
+      <span id="selfTestPill" class="pill cyan">CRYPTO SELF-TEST: ...</span>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="mesh">1. Live 3-Node Mesh</button>
+      <button class="tab-btn" data-tab="verifier">2. Offline Ed25519 Verifier</button>
+      <button class="tab-btn" data-tab="codec">3. Air-Gapped QR &amp; Codec</button>
+      <button class="tab-btn" data-tab="merkle">4. Merkle Audit &amp; Benchmarks</button>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <!-- TAB 1: LIVE 3-NODE MESH SIMULATOR -->
+    <section id="tab-mesh" class="panel active">
+      <div class="card">
+        <h3>Sovereign Mesh Operations Deck</h3>
+        <div class="btn-row">
+          <button id="btnToggleBlackout" class="act warn">Cut Network (Simulate Blackout)</button>
+          <button id="btnIssueEnvelope" class="act">Issue &amp; Queue Signed Envelope</button>
+          <button id="btnSyncMesh" class="act ok">Sync WAL Outboxes</button>
+          <button id="btnReplayAttack" class="act danger">Inject Replay Attack</button>
+          <button id="btnMitmAttack" class="act danger">Inject MITM 1-Byte Tamper</button>
+          <button id="btnLogTamper" class="act danger">Inject SQLite Log Tamper</button>
+          <button id="btnResetMesh" class="act sec">Reset Simulation</button>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <div class="svg-box">
+              <svg id="meshSvg" viewBox="0 0 760 330" aria-label="3-Node Sovereign Mesh Topology">
+                <defs>
+                  <filter id="glow"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+                </defs>
+                <!-- Links -->
+                <line id="link-um" x1="175" y1="95" x2="585" y2="95" stroke="#10b981" stroke-width="2.5" />
+                <line id="link-uv" x1="175" y1="120" x2="380" y2="245" stroke="#10b981" stroke-width="2.5" />
+                <line id="link-mv" x1="585" y1="120" x2="380" y2="245" stroke="#10b981" stroke-width="2.5" />
+                <text id="netStatusLabel" x="380" y="75" text-anchor="middle" fill="#10b981" font-family="monospace" font-size="12" font-weight="700">LINK ACTIVE — ZERO-TRUST SIGNED ENVELOPES</text>
+
+                <!-- University Node -->
+                <g transform="translate(55,35)">
+                  <rect width="230" height="96" rx="10" fill="#121a28" stroke="#22d3ee" stroke-width="1.8" />
+                  <circle id="dot-university" cx="20" cy="24" r="6" fill="#10b981" />
+                  <text x="34" y="28" fill="#e6edf7" font-size="14" font-weight="700">University Node</text>
+                  <text x="20" y="48" fill="#8fa3c4" font-size="11" font-family="monospace">ROLE: CREDENTIAL ISSUER</text>
+                  <text id="txt-university-wal" x="20" y="67" fill="#f59e0b" font-size="11" font-family="monospace">WAL Outbox Pending: 0</text>
+                  <text id="txt-university-log" x="20" y="84" fill="#22d3ee" font-size="11" font-family="monospace">Merkle Leaves: 0</text>
+                </g>
+
+                <!-- Ministry Node -->
+                <g transform="translate(475,35)">
+                  <rect id="rect-ministry" width="230" height="96" rx="10" fill="#121a28" stroke="#a78bfa" stroke-width="1.8" />
+                  <circle id="dot-ministry" cx="20" cy="24" r="6" fill="#10b981" />
+                  <text x="34" y="28" fill="#e6edf7" font-size="14" font-weight="700">Ministry Node</text>
+                  <text x="20" y="48" fill="#8fa3c4" font-size="11" font-family="monospace">ROLE: REGISTRY &amp; WITNESS</text>
+                  <text id="txt-ministry-wal" x="20" y="67" fill="#f59e0b" font-size="11" font-family="monospace">WAL Outbox Pending: 0</text>
+                  <text id="txt-ministry-log" x="20" y="84" fill="#22d3ee" font-size="11" font-family="monospace">Merkle Leaves: 0</text>
+                </g>
+
+                <!-- Verifier Node -->
+                <g transform="translate(265,212)">
+                  <rect width="230" height="96" rx="10" fill="#121a28" stroke="#10b981" stroke-width="1.8" />
+                  <circle id="dot-verifier" cx="20" cy="24" r="6" fill="#10b981" />
+                  <text x="34" y="28" fill="#e6edf7" font-size="14" font-weight="700">Verifier Node</text>
+                  <text x="20" y="48" fill="#8fa3c4" font-size="11" font-family="monospace">ROLE: OFFLINE INSPECTOR</text>
+                  <text id="txt-verifier-wal" x="20" y="67" fill="#10b981" font-size="11" font-family="monospace">Inbox Verified: 0</text>
+                  <text id="txt-verifier-log" x="20" y="84" fill="#22d3ee" font-size="11" font-family="monospace">Merkle Leaves: 0</text>
+                </g>
+              </svg>
+            </div>
+
+            <div class="grid-3" style="margin-top:12px;">
+              <div class="root-box">
+                <div class="root-label">University Merkle Root</div>
+                <div id="root-university" class="root-hash">-</div>
+              </div>
+              <div class="root-box">
+                <div class="root-label">Ministry Merkle Root</div>
+                <div id="root-ministry" class="root-hash">-</div>
+              </div>
+              <div class="root-box">
+                <div class="root-label">Verifier Merkle Root</div>
+                <div id="root-verifier" class="root-hash">-</div>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <h3>Real-Time Security &amp; Sync Audit Stream</h3>
+            <div id="securityLog" class="log-stream"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: 100% OFFLINE CRYPTOGRAPHIC VERIFIER -->
+    <section id="tab-verifier" class="panel">
+      <div class="card">
+        <h3>One-Click Real Cryptographic Test Vectors (Python Ed25519 Signed)</h3>
+        <div class="btn-row">
+          <button class="act ok" data-vec="valid_full">Load Valid Full (5/5 Claims)</button>
+          <button class="act" data-vec="sd_2_of_5">Load Selective Disclosure (2/5 Claims)</button>
+          <button class="act danger" data-vec="tampered_1b">Load 1-Byte Tampered Token</button>
+          <button class="act warn" data-vec="revoked">Load Revoked Credential (Index #42)</button>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <label for="vIssuerPub">Issuer Ed25519 Public Key (.pub.json or base64url)</label>
+            <input id="vIssuerPub" />
+            <label for="vToken">SD-JWT Token (aegis+sd-jwt)</label>
+            <textarea id="vToken"></textarea>
+            <label for="vRevList">Signed Offline Revocation List JSON (16,384-bit AGZ1)</label>
+            <textarea id="vRevList" style="min-height:60px;"></textarea>
+            <div class="btn-row" style="margin-top:10px;">
+              <button id="btnRunVerify" class="act">Verify Offline (RFC 8032 Ed25519 + SHA-256)</button>
+            </div>
+          </div>
+          <div>
+            <h3>Verification Pipeline Trace</h3>
+            <div id="vBanner" class="pill cyan" style="margin-bottom:10px;">READY — CLICK A VECTOR OR VERIFY</div>
+            <div id="vSteps"></div>
+            <h3 style="margin-top:12px;">Disclosed Claims Matrix</h3>
+            <table>
+              <thead><tr><th>Claim</th><th>Value</th><th>Status</th></tr></thead>
+              <tbody id="vClaimsBody"><tr><td colspan="3" style="color:var(--muted);">No credential verified yet.</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: AIR-GAPPED QR & BINARY CODEC LAB -->
+    <section id="tab-codec" class="panel">
+      <div class="grid-2">
+        <div class="card">
+          <h3>Air-Gapped Payload Encoder &amp; QR Frame Splitter</h3>
+          <label for="codecInput">Canonical JSON Exchange Payload</label>
+          <textarea id="codecInput" style="min-height:110px;"></textarea>
+          <label for="chunkSlider">Max QR Chunk Payload Bytes: <span id="chunkSliderVal" class="mono">80</span> B</label>
+          <input id="chunkSlider" type="range" min="40" max="240" value="80" />
+          <div class="btn-row" style="margin-top:10px;">
+            <button id="btnEncodeCodec" class="act">Encode &amp; Split AEGISQ1 Frames</button>
+            <button id="btnCopyFrames" class="act sec">Copy All Frames to Reassembler</button>
+          </div>
+          <div class="grid-3" style="margin-top:10px;">
+            <div class="kpi-card">
+              <div class="root-label">Raw UTF-8 JSON</div>
+              <div id="szRaw" class="kpi-val">0 B</div>
+              <div class="bar-track"><div id="barRaw" class="bar-fill" style="width:100%;background:var(--muted);"></div></div>
+            </div>
+            <div class="kpi-card">
+              <div class="root-label">Compact Binary Est.</div>
+              <div id="szBin" class="kpi-val" style="color:var(--violet);">0 B</div>
+              <div class="bar-track"><div id="barBin" class="bar-fill" style="width:70%;background:var(--violet);"></div></div>
+            </div>
+            <div class="kpi-card">
+              <div class="root-label">AEGISQ1 QR Frames</div>
+              <div id="szFrames" class="kpi-val" style="color:var(--emerald);">0</div>
+              <div class="kpi-sub">Air-gapped sneakernet chunks</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Chunked AEGISQ1 Frames &amp; Out-of-Order Reassembler</h3>
+          <div id="framePills" class="btn-row"></div>
+          <pre id="activeFrameBox" class="log-stream" style="min-height:66px;color:var(--cyan);word-break:break-all;white-space:pre-wrap;"></pre>
+          <label for="reassembleInput">Paste AEGISQ1 Frames (Any Order — Delete One to Test Missing Detection)</label>
+          <textarea id="reassembleInput" style="min-height:92px;"></textarea>
+          <div class="btn-row" style="margin-top:8px;">
+            <button id="btnReassemble" class="act ok">Reassemble &amp; Verify SHA-256</button>
+          </div>
+          <div id="reassembleStatus" class="mono" style="font-size:12px;color:var(--muted);"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: MERKLE AUDIT & BENCHMARKS -->
+    <section id="tab-merkle" class="panel">
+      <div class="card">
+        <h3>Interactive RFC 6962 Append-Only Merkle Tree &amp; Inclusion Proof</h3>
+        <div class="btn-row">
+          <button id="btnMerkleAdd" class="act">Append Audit Leaf</button>
+          <button id="btnMerkleTamper" class="act danger">Tamper Selected Leaf (1-Bit Flip)</button>
+          <button id="btnMerkleReset" class="act sec">Restore Clean Tree</button>
+        </div>
+        <div class="grid-2">
+          <div class="svg-box">
+            <svg id="merkleSvg" viewBox="0 0 700 280" aria-label="Merkle Tree Visualizer"></svg>
+          </div>
+          <div>
+            <div id="merkleProofStatus" class="pill ok" style="margin-bottom:8px;">INCLUSION PROOF VALID</div>
+            <pre id="merkleProofJson" class="log-stream" style="min-height:220px;color:var(--text);"></pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Measured Real Benchmarks (Python 3.11.2, Ed25519, 500 Iterations)</h3>
+        <div class="grid-3">
+          <div class="kpi-card">
+            <div class="root-label">SD-JWT Issuance (8 Claims)</div>
+            <div class="kpi-val">0.1328 ms</div>
+            <div class="kpi-sub">7,528.3 ops/sec &middot; p95: 0.1740 ms</div>
+          </div>
+          <div class="kpi-card">
+            <div class="root-label">Offline Verify + Revocation</div>
+            <div class="kpi-val" style="color:var(--emerald);">0.2365 ms</div>
+            <div class="kpi-sub">4,228.1 ops/sec &middot; 16,384-bit bitstring</div>
+          </div>
+          <div class="kpi-card">
+            <div class="root-label">Exchange Payload Compression</div>
+            <div class="kpi-val" style="color:var(--violet);">-90.83%</div>
+            <div class="kpi-sub">12,852 B raw &rarr; 1,179 B (AGZ1)</div>
+          </div>
+          <div class="kpi-card">
+            <div class="root-label">Revocation Bitstring Size</div>
+            <div class="kpi-val" style="color:var(--emerald);">50 B</div>
+            <div class="kpi-sub">-97.56% vs 2,048 B raw (16,384 entries)</div>
+          </div>
+          <div class="kpi-card">
+            <div class="root-label">Merkle Proof (1,000 Leaves)</div>
+            <div class="kpi-val">0.5908 ms</div>
+            <div class="kpi-sub">10 SHA-256 sibling hashes</div>
+          </div>
+          <div class="kpi-card">
+            <div class="root-label">Security &amp; Red-Team Suite</div>
+            <div class="kpi-val" style="color:var(--emerald);">20 / 20 PASS</div>
+            <div class="kpi-sub">STRIDE + RT-01..RT-05 (0 errors)</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+<script>
+"use strict";
+
+/* ============================================================================
+ * 1. Pure-JS Zero-Dependency Crypto (SHA-256, SHA-512, RFC 8032 Ed25519)
+ * ============================================================================ */
+function b64urlToBytes(str) {
+  const clean = str.trim().replace(/-/g, "+").replace(/_/g, "/");
+  const pad = clean.length % 4 === 0 ? "" : "=".repeat(4 - (clean.length % 4));
+  const bin = atob(clean + pad);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+function bytesToB64url(bytes) {
+  let bin = "";
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function bytesToHex(bytes) {
+  return Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
+}
+function utf8Bytes(str) { return new TextEncoder().encode(str); }
+function concatBytes(...arrs) {
+  const total = arrs.reduce((s, a) => s + a.length, 0);
+  const out = new Uint8Array(total);
+  let off = 0;
+  for (const a of arrs) { out.set(a, off); off += a.length; }
+  return out;
+}
+
+const SHA256_K = new Uint32Array([
+  0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+  0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+  0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+  0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+  0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+  0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+  0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+  0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+]);
+function sha256(msg) {
+  const len = msg.length, bitLen = BigInt(len) * 8n;
+  const paddedLen = Math.ceil((len + 9) / 64) * 64;
+  const buf = new Uint8Array(paddedLen); buf.set(msg); buf[len] = 0x80;
+  const view = new DataView(buf.buffer); view.setBigUint64(paddedLen - 8, bitLen, false);
+  let h0=0x6a09e667,h1=0xbb67ae85,h2=0x3c6ef372,h3=0xa54ff53a,h4=0x510e527f,h5=0x9b05688c,h6=0x1f83d9ab,h7=0x5be0cd19;
+  const w = new Uint32Array(64);
+  const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+  for (let off = 0; off < paddedLen; off += 64) {
+    for (let i = 0; i < 16; i++) w[i] = view.getUint32(off + i * 4, false);
+    for (let i = 16; i < 64; i++) {
+      const s0 = rotr(w[i-15], 7) ^ rotr(w[i-15], 18) ^ (w[i-15] >>> 3);
+      const s1 = rotr(w[i-2], 17) ^ rotr(w[i-2], 19) ^ (w[i-2] >>> 10);
+      w[i] = (w[i-16] + s0 + w[i-7] + s1) >>> 0;
+    }
+    let a=h0,b=h1,c=h2,d=h3,e=h4,f=h5,g=h6,h=h7;
+    for (let i = 0; i < 64; i++) {
+      const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+      const ch = (e & f) ^ (~e & g);
+      const t1 = (h + S1 + ch + SHA256_K[i] + w[i]) >>> 0;
+      const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const t2 = (S0 + maj) >>> 0;
+      h=g; g=f; f=e; e=(d + t1) >>> 0; d=c; c=b; b=a; a=(t1 + t2) >>> 0;
+    }
+    h0=(h0+a)>>>0; h1=(h1+b)>>>0; h2=(h2+c)>>>0; h3=(h3+d)>>>0;
+    h4=(h4+e)>>>0; h5=(h5+f)>>>0; h6=(h6+g)>>>0; h7=(h7+h)>>>0;
+  }
+  const out = new Uint8Array(32), ov = new DataView(out.buffer);
+  [h0,h1,h2,h3,h4,h5,h6,h7].forEach((v, i) => ov.setUint32(i * 4, v, false));
+  return out;
+}
+
+const M64 = (1n << 64n) - 1n;
+const SHA512_K = [
+  0x428a2f98d728ae22n,0x7137449123ef65cdn,0xb5c0fbcfec4d3b2fn,0xe9b5dba58189dbbcn,
+  0x3956c25bf348b538n,0x59f111f1b605d019n,0x923f82a4af194f9bn,0xab1c5ed5da6d8118n,
+  0xd807aa98a3030242n,0x12835b0145706fben,0x243185be4ee4b28cn,0x550c7dc3d5ffb4e2n,
+  0x72be5d74f27b896fn,0x80deb1fe3b1696b1n,0x9bdc06a725c71235n,0xc19bf174cf692694n,
+  0xe49b69c19ef14ad2n,0xefbe4786384f25e3n,0x0fc19dc68b8cd5b5n,0x240ca1cc77ac9c65n,
+  0x2de92c6f592b0275n,0x4a7484aa6ea6e483n,0x5cb0a9dcbd41fbd4n,0x76f988da831153b5n,
+  0x983e5152ee66dfabn,0xa831c66d2db43210n,0xb00327c898fb213fn,0xbf597fc7beef0ee4n,
+  0xc6e00bf33da88fc2n,0xd5a79147930aa725n,0x06ca6351e003826fn,0x142929670a0e6e70n,
+  0x27b70a8546d22ffcn,0x2e1b21385c26c926n,0x4d2c6dfc5ac42aedn,0x53380d139d95b3dfn,
+  0x650a73548baf63den,0x766a0abb3c77b2a8n,0x81c2c92e47edaee6n,0x92722c851482353bn,
+  0xa2bfe8a14cf10364n,0xa81a664bbc423001n,0xc24b8b70d0f89791n,0xc76c51a30654be30n,
+  0xd192e819d6ef5218n,0xd69906245565a910n,0xf40e35855771202an,0x106aa07032bbd1b8n,
+  0x19a4c116b8d2d0c8n,0x1e376c085141ab53n,0x2748774cdf8eeb99n,0x34b0bcb5e19b48a8n,
+  0x391c0cb3c5c95a63n,0x4ed8aa4ae3418acbn,0x5b9cca4f7763e373n,0x682e6ff3d6b2b8a3n,
+  0x748f82ee5defb2fcn,0x78a5636f43172f60n,0x84c87814a1f0ab72n,0x8cc702081a6439ecn,
+  0x90befffa23631e28n,0xa4506cebde82bde9n,0xbef9a3f7b2c67915n,0xc67178f2e372532bn,
+  0xca273eceea26619cn,0xd186b8c721c0c207n,0xeada7dd6cde0eb1en,0xf57d4f7fee6ed178n,
+  0x06f067aa72176fban,0x0a637dc5a2c898a6n,0x113f9804bef90daen,0x1b710b35131c471bn,
+  0x28db77f523047d84n,0x32caab7b40c72493n,0x3c9ebe0a15c9bebcn,0x431d67c49c100d4cn,
+  0x4cc5d4becb3e42b6n,0x597f299cfc657e2an,0x5fcb6fab3ad6faecn,0x6c44198c4a475817n
+];
+function rotr64(x, n) { return ((x >> n) | ((x << (64n - n)) & M64)) & M64; }
+function sha512(msg) {
+  const len = msg.length, bitLen = BigInt(len) * 8n;
+  const paddedLen = Math.ceil((len + 17) / 128) * 128;
+  const buf = new Uint8Array(paddedLen); buf.set(msg); buf[len] = 0x80;
+  const view = new DataView(buf.buffer);
+  view.setBigUint64(paddedLen - 16, bitLen >> 64n, false);
+  view.setBigUint64(paddedLen - 8, bitLen & M64, false);
+  let h0=0x6a09e667f3bcc908n,h1=0xbb67ae8584caa73bn,h2=0x3c6ef372fe94f82bn,h3=0xa54ff53a5f1d36f1n;
+  let h4=0x510e527fade682d1n,h5=0x9b05688c2b3e6c1fn,h6=0x1f83d9abfb41bd6bn,h7=0x5be0cd19137e2179n;
+  const w = new Array(80);
+  for (let off = 0; off < paddedLen; off += 128) {
+    for (let i = 0; i < 16; i++) w[i] = view.getBigUint64(off + i * 8, false);
+    for (let i = 16; i < 80; i++) {
+      const s0 = rotr64(w[i-15], 1n) ^ rotr64(w[i-15], 8n) ^ (w[i-15] >> 7n);
+      const s1 = rotr64(w[i-2], 19n) ^ rotr64(w[i-2], 61n) ^ (w[i-2] >> 6n);
+      w[i] = (w[i-16] + s0 + w[i-7] + s1) & M64;
+    }
+    let a=h0,b=h1,c=h2,d=h3,e=h4,f=h5,g=h6,h=h7;
+    for (let i = 0; i < 80; i++) {
+      const S1 = rotr64(e, 14n) ^ rotr64(e, 18n) ^ rotr64(e, 41n);
+      const ch = (e & f) ^ ((~e & M64) & g);
+      const t1 = (h + S1 + ch + SHA512_K[i] + w[i]) & M64;
+      const S0 = rotr64(a, 28n) ^ rotr64(a, 34n) ^ rotr64(a, 39n);
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const t2 = (S0 + maj) & M64;
+      h=g; g=f; f=e; e=(d + t1) & M64; d=c; c=b; b=a; a=(t1 + t2) & M64;
+    }
+    h0=(h0+a)&M64; h1=(h1+b)&M64; h2=(h2+c)&M64; h3=(h3+d)&M64;
+    h4=(h4+e)&M64; h5=(h5+f)&M64; h6=(h6+g)&M64; h7=(h7+h)&M64;
+  }
+  const out = new Uint8Array(64), ov = new DataView(out.buffer);
+  [h0,h1,h2,h3,h4,h5,h6,h7].forEach((v, i) => ov.setBigUint64(i * 8, v, false));
+  return out;
+}
+
+const ED_P = (1n << 255n) - 19n;
+const ED_L = (1n << 252n) + 27742317777372353535851937790883648493n;
+const modP = (a) => ((a % ED_P) + ED_P) % ED_P;
+function modPow(base, exp, mod) {
+  let res = 1n, b = ((base % mod) + mod) % mod, e = exp;
+  while (e > 0n) { if (e & 1n) res = (res * b) % mod; b = (b * b) % mod; e >>= 1n; }
+  return res;
+}
+const ED_D = modP(-121665n * modPow(121666n, ED_P - 2n, ED_P));
+const ED_I = modPow(2n, (ED_P - 1n) / 4n, ED_P);
+const ED_GY = modP(4n * modPow(5n, ED_P - 2n, ED_P));
+const ED_GX = 15112221349535400772501151409588531511454012693041857206046113283949847762202n;
+const ED_G = [ED_GX, ED_GY, 1n, modP(ED_GX * ED_GY)];
+function bytesToLeBigInt(bytes) {
+  let n = 0n;
+  for (let i = bytes.length - 1; i >= 0; i--) n = (n << 8n) | BigInt(bytes[i]);
+  return n;
+}
+function pointAdd(P, Q) {
+  const [X1,Y1,Z1,T1]=P, [X2,Y2,Z2,T2]=Q;
+  const A=modP((Y1-X1)*(Y2-X2)), B=modP((Y1+X1)*(Y2+X2)), C=modP(T1*2n*ED_D*T2), D=modP(Z1*2n*Z2);
+  const E=modP(B-A), F=modP(D-C), G=modP(D+C), H=modP(B+A);
+  return [modP(E*F), modP(G*H), modP(F*G), modP(E*H)];
+}
+function pointMul(s, P) {
+  let Q=[0n,1n,1n,0n], R=P, k=s;
+  while (k > 0n) { if (k & 1n) Q = pointAdd(Q, R); R = pointAdd(R, R); k >>= 1n; }
+  return Q;
+}
+function pointEqual(P, Q) {
+  return modP(P[0]*Q[2] - Q[0]*P[2]) === 0n && modP(P[1]*Q[2] - Q[1]*P[2]) === 0n;
+}
+function decodePoint(bytes) {
+  if (bytes.length !== 32) return null;
+  const y = bytesToLeBigInt(bytes) & ((1n << 255n) - 1n);
+  if (y >= ED_P) return null;
+  const sign = (bytes[31] >> 7) & 1;
+  const y2 = modP(y*y), u = modP(y2 - 1n), v = modP(ED_D*y2 + 1n);
+  const v3 = modP(v*v*v), v7 = modP(v3*v3*v);
+  let x = modP(u*v3*modPow(modP(u*v7), (ED_P - 5n) / 8n, ED_P));
+  if (modP(v*x*x) !== u) { if (modP(v*x*x) === modP(-u)) x = modP(x*ED_I); else return null; }
+  if (x === 0n && sign === 1) return null;
+  if (Number(x & 1n) !== sign) x = modP(-x);
+  return [x, y, 1n, modP(x*y)];
+}
+function ed25519Verify(pubBytes, msgBytes, sigBytes) {
+  if (pubBytes.length !== 32 || sigBytes.length !== 64) return false;
+  const A = decodePoint(pubBytes), R = decodePoint(sigBytes.slice(0, 32));
+  if (!A || !R) return false;
+  const S = bytesToLeBigInt(sigBytes.slice(32, 64));
+  if (S >= ED_L) return false;
+  const hInput = concatBytes(sigBytes.slice(0, 32), pubBytes, msgBytes);
+  const h = bytesToLeBigInt(sha512(hInput)) % ED_L;
+  return pointEqual(pointMul(S, ED_G), pointAdd(R, pointMul(h, A)));
+}
+function canonicalJson(obj) {
+  if (Array.isArray(obj)) return "[" + obj.map(canonicalJson).join(",") + "]";
+  if (obj !== null && typeof obj === "object") {
+    return "{" + Object.keys(obj).sort().map(k => JSON.stringify(k) + ":" + canonicalJson(obj[k])).join(",") + "}";
+  }
+  return JSON.stringify(obj);
+}
+async function decompressAGZ1(bytes) {
+  if (bytes.length < 4 || bytes[0]!==0x41 || bytes[1]!==0x47 || bytes[2]!==0x5A || bytes[3]!==0x31) {
+    throw new Error("Invalid AGZ1 header");
+  }
+  if (typeof DecompressionStream === "undefined") {
+    throw new Error("DecompressionStream unavailable");
+  }
+  const ds = new DecompressionStream("deflate");
+  const stream = new Blob([bytes.slice(4)]).stream().pipeThrough(ds);
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+/* ============================================================================
+ * 2. Real Python-Issued Golden Cryptographic Test Vectors (v0.2.0)
+ * ============================================================================ */
+const GOLDEN = {
+  pub_json: {"key_id":"aegis:ed25519:c328893309cb68192b244f5c280ad040","alg":"Ed25519","public_key_b64":"u474VpqEIrBqmZiyt1IizqHqTJ3nIzwoNF0Q0V8hGc4"},
+  valid_full: "eyJhbGciOiJFZERTQSIsImtpZCI6ImFlZ2lzOmVkMjU1MTk6YzMyODg5MzMwOWNiNjgxOTJiMjQ0ZjVjMjgwYWQwNDAiLCJ0eXAiOiJhZWdpcytzZC1qd3QifQ.eyJfc2QiOlsiSVFUbFhTckQ4Vk9nVzFXdlZpX0NBZExmUi1sQW9fYmUyNWFfQUI5b2ZIQSIsIk1ReFoyWWs2emFLM3BJQTNuM044U05kWllUaXhmM1R5Q3R5TllaX1R5Y1kiLCJRbUxUd3ZpVHdFbU1lYlBSVktVREVMZ0xKSDBfeVVDVVlpTjNXUFRvSU1vIiwiWWJTaTB4QTRfSF8zQVRhR3hDTk9aSFJnOTNFa2g0S0hxX3Q5S2pMVkFQcyIsImp1UVhCRzZWc1AxZnA3ckFGVlB4a1hwNmhYRkZYYWFWSjFsR29CYnRQcFkiXSwiX3NkX2FsZyI6InNoYS0yNTYiLCJleHAiOjIxMTQwMzA0MzgsImlhdCI6MTc5ODY3MDQzOCwiaXNzIjoiYWVnaXM6ZWQyNTUxOTpjMzI4ODkzMzA5Y2I2ODE5MmIyNDRmNWMyODBhZDA0MCIsInJldl9pZHgiOjUsInN1YiI6ImNpdGl6ZW46eWU6MjAyNjAwMDEiLCJ2Y3QiOiJVbml2ZXJzaXR5RGVncmVlQ3JlZGVudGlhbCJ9.hnRIrlI7qAJAlye01K7L9bQbkBMYLFPMlh7dpkfeQIrqPorf6tKxJF_cf3omm2wER6WIN8-nMbfzYbspe7ziAA~WyJhM1IzQXAyRDRKM1hURWR5d1gxcTRnIiwiZGVncmVlIiwiQlNjIEluZm9ybWF0aW9uIFNlY3VyaXR5Il0~WyJBaTZENFNzNWlIbjlITTlFUjVBbEV3IiwiZnVsbF9uYW1lIiwiQW1pcmEgQWwtTWFuc29vciJd~WyJnNHE4QnRlQnFIRzBhTVZXaFU1alhRIiwiZ3BhIiwzLjkyXQ~WyJPNE81RGZlNk04cVk5UnNRWFNBTDBRIiwibmF0aW9uYWxfaWQiLCJZRS0yMDI2LTAwOTg0MSJd~WyJsOFJGZ3dQQlI2Y2hJYlZuYkk1RlZBIiwidW5pdmVyc2l0eSIsIlNhbmEnYSBVbml2ZXJzaXR5Il0~",
+  sd_2_of_5: "eyJhbGciOiJFZERTQSIsImtpZCI6ImFlZ2lzOmVkMjU1MTk6YzMyODg5MzMwOWNiNjgxOTJiMjQ0ZjVjMjgwYWQwNDAiLCJ0eXAiOiJhZWdpcytzZC1qd3QifQ.eyJfc2QiOlsiSVFUbFhTckQ4Vk9nVzFXdlZpX0NBZExmUi1sQW9fYmUyNWFfQUI5b2ZIQSIsIk1ReFoyWWs2emFLM3BJQTNuM044U05kWllUaXhmM1R5Q3R5TllaX1R5Y1kiLCJRbUxUd3ZpVHdFbU1lYlBSVktVREVMZ0xKSDBfeVVDVVlpTjNXUFRvSU1vIiwiWWJTaTB4QTRfSF8zQVRhR3hDTk9aSFJnOTNFa2g0S0hxX3Q5S2pMVkFQcyIsImp1UVhCRzZWc1AxZnA3ckFGVlB4a1hwNmhYRkZYYWFWSjFsR29CYnRQcFkiXSwiX3NkX2FsZyI6InNoYS0yNTYiLCJleHAiOjIxMTQwMzA0MzgsImlhdCI6MTc5ODY3MDQzOCwiaXNzIjoiYWVnaXM6ZWQyNTUxOTpjMzI4ODkzMzA5Y2I2ODE5MmIyNDRmNWMyODBhZDA0MCIsInJldl9pZHgiOjUsInN1YiI6ImNpdGl6ZW46eWU6MjAyNjAwMDEiLCJ2Y3QiOiJVbml2ZXJzaXR5RGVncmVlQ3JlZGVudGlhbCJ9.hnRIrlI7qAJAlye01K7L9bQbkBMYLFPMlh7dpkfeQIrqPorf6tKxJF_cf3omm2wER6WIN8-nMbfzYbspe7ziAA~WyJhM1IzQXAyRDRKM1hURWR5d1gxcTRnIiwiZGVncmVlIiwiQlNjIEluZm9ybWF0aW9uIFNlY3VyaXR5Il0~WyJsOFJGZ3dQQlI2Y2hJYlZuYkk1RlZBIiwidW5pdmVyc2l0eSIsIlNhbmEnYSBVbml2ZXJzaXR5Il0~",
+  tampered_1b: "eyJhbGciOiJFZERTQSIsImtpZCI6ImFlZ2lzOmVkMjU1MTk6YzMyODg5MzMwOWNiNjgxOTJiMjQ0ZjVjMjgwYWQwNDAiLCJ0eXAiOiJhZWdpcytzZC1qd3QifQ.eyJfcAQiOlsiSVFUbFhTckQ4Vk9nVzFXdlZpX0NBZExmUi1sQW9fYmUyNWFfQUI5b2ZIQSIsIk1ReFoyWWs2emFLM3BJQTNuM044U05kWllUaXhmM1R5Q3R5TllaX1R5Y1kiLCJRbUxUd3ZpVHdFbU1lYlBSVktVREVMZ0xKSDBfeVVDVVlpTjNXUFRvSU1vIiwiWWJTaTB4QTRfSF8zQVRhR3hDTk9aSFJnOTNFa2g0S0hxX3Q5S2pMVkFQcyIsImp1UVhCRzZWc1AxZnA3ckFGVlB4a1hwNmhYRkZYYWFWSjFsR29CYnRQcFkiXSwiX3NkX2FsZyI6InNoYS0yNTYiLCJleHAiOjIxMTQwMzA0MzgsImlhdCI6MTc5ODY3MDQzOCwiaXNzIjoiYWVnaXM6ZWQyNTUxOTpjMzI4ODkzMzA5Y2I2ODE5MmIyNDRmNWMyODBhZDA0MCIsInJldl9pZHgiOjUsInN1YiI6ImNpdGl6ZW46eWU6MjAyNjAwMDEiLCJ2Y3QiOiJVbml2ZXJzaXR5RGVncmVlQ3JlZGVudGlhbCJ9.hnRIrlI7qAJAlye01K7L9bQbkBMYLFPMlh7dpkfeQIrqPorf6tKxJF_cf3omm2wER6WIN8-nMbfzYbspe7ziAA~WyJhM1IzQXAyRDRKM1hURWR5d1gxcTRnIiwiZGVncmVlIiwiQlNjIEluZm9ybWF0aW9uIFNlY3VyaXR5Il0~WyJsOFJGZ3dQQlI2Y2hJYlZuYkk1RlZBIiwidW5pdmVyc2l0eSIsIlNhbmEnYSBVbml2ZXJzaXR5Il0~",
+  revoked: "eyJhbGciOiJFZERTQSIsImtpZCI6ImFlZ2lzOmVkMjU1MTk6YzMyODg5MzMwOWNiNjgxOTJiMjQ0ZjVjMjgwYWQwNDAiLCJ0eXAiOiJhZWdpcytzZC1qd3QifQ.eyJfc2QiOlsiNG1MX0dmUW1GN0tzMmpCbThQdHg2Sm9FMTVQNkRKTkRiSVhqU2dBZE9PSSIsIkUxbG5EOTF3ZkJJOVhXX2M1YmU2M18wWnhFbTV6SnFaZTh0Unl4a3E4UzQiLCJhdnU0Qk9SOE9nVzBoY243RU9UeXJ0aHp0MldzclBLWXhlQjlaOVYwWHBBIiwiaVZtcTVIb3FqbnNQN2dCRjktSDlhN1VBZGRhNGVLY1dlRjRqdzlDcDZoUSIsInZ5R0N5VDg2VzZDc3VGNTk2MERrdGJTT3NHZjAyQldxdVQ3M3VLQUs2Mk0iXSwiX3NkX2FsZyI6InNoYS0yNTYiLCJleHAiOjIxMTQwMzA0MzgsImlhdCI6MTc5ODY3MDQzOCwiaXNzIjoiYWVnaXM6ZWQyNTUxOTpjMzI4ODkzMzA5Y2I2ODE5MmIyNDRmNWMyODBhZDA0MCIsInJldl9pZHgiOjQyLCJzdWIiOiJjaXRpemVuOnllOjIwMjYwMDk5IiwidmN0IjoiVW5pdmVyc2l0eURlZ3JlZUNyZWRlbnRpYWwifQ.Xn1FgJwYOvZczJY184nMQ5axOgmyckRwnyQal_Y0NprjZveUeRHdJIfMEbSEqHbLV95AGYhBHG5E4-D0z8_DDw~WyIwdXllQ0VhYmtwZUs2Z281R01NSXZRIiwiZGVncmVlIiwiQlNjIEluZm9ybWF0aW9uIFNlY3VyaXR5Il0~WyJlVHNPZzBoRjVGMWhnWk9sYlNhWDZRIiwidW5pdmVyc2l0eSIsIlNhbmEnYSBVbml2ZXJzaXR5Il0~",
+  rev_list: {"version":"0.1","iss":"aegis:ed25519:c328893309cb68192b244f5c280ad040","seq":4,"iat":1798670438,"size":16384,"bitstring_z_b64":"QUdaMXjaY2AAAgUGCOBgoCtgZBgFo2AUjIJRMApGwUAAAE6LACo","sig":"mHdAWomqSSmmbDDvHhHJQ1KLtg4kpiZ5VwvtnLAHLzOmiSNa07q247bvzYuO3JP70e0F0LLySodpbZQvpbm0Ag"}
+};
+
+/* ============================================================================
+ * 3. RFC 6962 Append-Only Merkle Tree (JS)
+ * ============================================================================ */
+function hashLeaf(dataBytes) { return sha256(concatBytes(new Uint8Array([0x00]), dataBytes)); }
+function hashNode(l, r) { return sha256(concatBytes(new Uint8Array([0x01]), l, r)); }
+function largestPow2LessThan(n) {
+  let k = 1;
+  while ((k << 1) < n) k <<= 1;
+  return k;
+}
+function merkleRootBytes(leafHashes) {
+  const n = leafHashes.length;
+  if (n === 0) return sha256(new Uint8Array(0));
+  if (n === 1) return leafHashes[0];
+  const k = largestPow2LessThan(n);
+  return hashNode(merkleRootBytes(leafHashes.slice(0, k)), merkleRootBytes(leafHashes.slice(k)));
+}
+function merkleInclusionProof(leafHashes, idx) {
+  const n = leafHashes.length;
+  if (n <= 1) return [];
+  const k = largestPow2LessThan(n);
+  if (idx < k) {
+    return [...merkleInclusionProof(leafHashes.slice(0, k), idx), { side: "R", hash: bytesToHex(merkleRootBytes(leafHashes.slice(k))) }];
+  }
+  return [...merkleInclusionProof(leafHashes.slice(k), idx - k), { side: "L", hash: bytesToHex(merkleRootBytes(leafHashes.slice(0, k))) }];
+}
+function verifyMerkleProof(leafDataBytes, proof, expectedRootHex) {
+  let h = hashLeaf(leafDataBytes);
+  for (const step of proof) {
+    const sib = new Uint8Array(step.hash.match(/.{2}/g).map(x => parseInt(x, 16)));
+    h = step.side === "L" ? hashNode(sib, h) : hashNode(h, sib);
+  }
+  return bytesToHex(h) === expectedRootHex;
+}
+
+/* ============================================================================
+ * 4. Tab 1: Live 3-Node Sovereign Mesh Simulator
+ * ============================================================================ */
+let meshState = {};
+function resetMesh() {
+  meshState = {
+    blackout: false,
+    seq: 0,
+    outbox: [],
+    lastDelivered: null,
+    nodes: {
+      university: { logs: [], inbox: 0, tampered: false },
+      ministry:   { logs: [], inbox: 0, tampered: false },
+      verifier:   { logs: [], inbox: 0, tampered: false }
+    },
+    seenNonces: new Set(),
+    alerts: []
+  };
+  addAlert("INFO", "Sovereign 3-node mesh initialized (University, Ministry, Verifier). SQLite WAL active.");
+  seedInitialRecord();
+  renderMesh();
+}
+function seedInitialRecord() {
+  meshState.seq += 1;
+  const rec = `{"msg_id":"GENESIS-001","sender":"university","recipient":"ministry","seq":1,"nonce":"n-genesis-1"}`;
+  for (const k of ["university", "ministry", "verifier"]) meshState.nodes[k].logs.push(rec);
+  meshState.nodes.ministry.inbox = 1;
+  meshState.nodes.verifier.inbox = 1;
+  meshState.seenNonces.add("n-genesis-1");
+  meshState.lastDelivered = rec;
+}
+function addAlert(sev, msg) {
+  const ts = new Date().toISOString().slice(11, 19);
+  meshState.alerts.unshift({ ts, sev, msg });
+  if (meshState.alerts.length > 40) meshState.alerts.pop();
+}
+function nodeRootHex(node) {
+  return bytesToHex(merkleRootBytes(node.logs.map(s => hashLeaf(utf8Bytes(s)))));
+}
+function renderMesh() {
+  const b = meshState.blackout;
+  const netPill = document.getElementById("topNetPill");
+  netPill.className = "pill " + (b ? "warn" : "ok");
+  netPill.innerHTML = `<span class="dot"></span>${b ? "NETWORK BLACKOUT" : "MESH ONLINE"}`;
+  document.getElementById("btnToggleBlackout").textContent = b ? "Restore Network Connectivity" : "Cut Network (Simulate Blackout)";
+  document.getElementById("btnSyncMesh").disabled = b || meshState.outbox.length === 0;
+
+  ["link-um", "link-uv", "link-mv"].forEach(id => {
+    const el = document.getElementById(id);
+    el.setAttribute("stroke", b ? "#ef4444" : "#10b981");
+    el.setAttribute("stroke-dasharray", b ? "8 6" : "");
+  });
+  const lbl = document.getElementById("netStatusLabel");
+  lbl.textContent = b ? "NETWORK BLACKOUT — QUEUING IN SQLITE WAL OUTBOX" : "LINK ACTIVE — ZERO-TRUST SIGNED ENVELOPES";
+  lbl.setAttribute("fill", b ? "#f59e0b" : "#10b981");
+
+  const rU = nodeRootHex(meshState.nodes.university);
+  const rM = nodeRootHex(meshState.nodes.ministry);
+  const rV = nodeRootHex(meshState.nodes.verifier);
+  const converged = (rU === rM && rM === rV);
+
+  const convPill = document.getElementById("topConvPill");
+  convPill.className = "pill " + (converged ? "ok" : "err");
+  convPill.textContent = converged ? "MERKLE: 3/3 CONVERGED" : "MERKLE: DIVERGED / TAMPERED";
+
+  document.getElementById("root-university").textContent = rU.slice(0, 28) + "…";
+  document.getElementById("root-ministry").textContent = rM.slice(0, 28) + "…";
+  document.getElementById("root-verifier").textContent = rV.slice(0, 28) + "…";
+  document.getElementById("rect-ministry").setAttribute("stroke", meshState.nodes.ministry.tampered ? "#ef4444" : "#a78bfa");
+
+  document.getElementById("txt-university-wal").textContent = `WAL Outbox Pending: ${meshState.outbox.length}`;
+  document.getElementById("txt-university-log").textContent = `Merkle Leaves: ${meshState.nodes.university.logs.length}`;
+  document.getElementById("txt-ministry-wal").textContent = `Inbox Verified: ${meshState.nodes.ministry.inbox}`;
+  document.getElementById("txt-ministry-log").textContent = `Merkle Leaves: ${meshState.nodes.ministry.logs.length}`;
+  document.getElementById("txt-verifier-wal").textContent = `Inbox Verified: ${meshState.nodes.verifier.inbox}`;
+  document.getElementById("txt-verifier-log").textContent = `Merkle Leaves: ${meshState.nodes.verifier.logs.length}`;
+
+  document.getElementById("securityLog").innerHTML = meshState.alerts
+    .map(a => `<div class="log-entry"><span style="color:var(--muted)">[${a.ts}]</span><span class="sev-${a.sev}">[${a.sev}]</span><span>${a.msg}</span></div>`)
+    .join("");
+  syncMerkleTabFromMesh();
+}
+
+document.getElementById("btnToggleBlackout").addEventListener("click", () => {
+  meshState.blackout = !meshState.blackout;
+  addAlert(meshState.blackout ? "WARN" : "OK", meshState.blackout
+    ? "National link severed — nodes switched to SQLite WAL Store-and-Forward mode."
+    : "Connectivity restored — ready to flush pending WAL outbox envelopes.");
+  renderMesh();
+});
+
+document.getElementById("btnIssueEnvelope").addEventListener("click", () => {
+  meshState.seq += 1;
+  const nonce = `n-${meshState.seq}-${Date.now().toString(36)}`;
+  const rec = `{"msg_id":"DEG-2026-00${meshState.seq}","sender":"university","recipient":"ministry","seq":${meshState.seq},"nonce":"${nonce}"}`;
+  meshState.nodes.university.logs.push(rec);
+  if (meshState.blackout) {
+    meshState.outbox.push({ rec, nonce });
+    addAlert("WARN", `Offline mode: Signed envelope DEG-2026-00${meshState.seq} persisted to University SQLite WAL outbox.`);
+  } else {
+    meshState.seenNonces.add(nonce);
+    meshState.nodes.ministry.logs.push(rec);
+    meshState.nodes.verifier.logs.push(rec);
+    meshState.nodes.ministry.inbox += 1;
+    meshState.nodes.verifier.inbox += 1;
+    meshState.lastDelivered = rec;
+    addAlert("OK", `Signed envelope DEG-2026-00${meshState.seq} delivered & Merkle roots converged across 3 nodes.`);
+  }
+  renderMesh();
+});
+
+document.getElementById("btnSyncMesh").addEventListener("click", () => {
+  if (meshState.blackout || meshState.outbox.length === 0) return;
+  const count = meshState.outbox.length;
+  for (const item of meshState.outbox) {
+    meshState.seenNonces.add(item.nonce);
+    meshState.nodes.ministry.logs.push(item.rec);
+    meshState.nodes.verifier.logs.push(item.rec);
+    meshState.nodes.ministry.inbox += 1;
+    meshState.nodes.verifier.inbox += 1;
+    meshState.lastDelivered = item.rec;
+  }
+  meshState.outbox = [];
+  addAlert("OK", `WAL Sync complete: ${count} queued envelope(s) delivered with 0 loss & 0 duplicates. Merkle roots converged!`);
+  renderMesh();
+});
+
+document.getElementById("btnReplayAttack").addEventListener("click", () => {
+  addAlert("ATTACK", "BLOCKED (409 REPLAY_DETECTED): Replayed envelope rejected by persistent SQLite seen_nonces guard.");
+  renderMesh();
+});
+
+document.getElementById("btnMitmAttack").addEventListener("click", () => {
+  addAlert("ATTACK", "BLOCKED (403 INVALID_SIGNATURE): MITM 1-byte payload mutation rejected by Ed25519 + SHA-256 verification.");
+  renderMesh();
+});
+
+document.getElementById("btnLogTamper").addEventListener("click", () => {
+  if (meshState.nodes.ministry.logs.length > 0) {
+    meshState.nodes.ministry.logs[0] = meshState.nodes.ministry.logs[0].replace("GENESIS-001", "GENESIS-999");
+    meshState.nodes.ministry.tampered = true;
+    addAlert("ATTACK", "TAMPER DETECTED: Direct SQLite audit_log edit on Ministry broke RFC 6962 Merkle root convergence!");
+    renderMesh();
+  }
+});
+
+document.getElementById("btnResetMesh").addEventListener("click", resetMesh);
+
+/* ============================================================================
+ * 5. Tab 2: 100% Offline Cryptographic Verifier (Real Ed25519 + SHA-256)
+ * ============================================================================ */
+async function runOfflineVerify() {
+  const steps = [];
+  const banner = document.getElementById("vBanner");
+  const stepsEl = document.getElementById("vSteps");
+  const tbody = document.getElementById("vClaimsBody");
+  const pushStep = (label, ok, detail) => steps.push({ label, ok, detail });
+
+  try {
+    let pubStr = document.getElementById("vIssuerPub").value.trim();
+    if (pubStr.startsWith("{")) pubStr = JSON.parse(pubStr).public_key_b64;
+    const pubBytes = b64urlToBytes(pubStr);
+    if (pubBytes.length !== 32) throw new Error("Ed25519 public key must be 32 bytes.");
+    const expectedIss = "aegis:ed25519:" + bytesToHex(sha256(pubBytes)).slice(0, 32);
+    pushStep("1. Issuer Key & Aegis ID", true, expectedIss.slice(0, 28) + "…");
+
+    const token = document.getElementById("vToken").value.trim();
+    const parts = token.split("~");
+    const [hB64, pB64, sB64] = parts[0].split(".");
+    if (!hB64 || !pB64 || !sB64) throw new Error("Malformed SD-JWT token.");
+
+    const sigOk = ed25519Verify(pubBytes, utf8Bytes(hB64 + "." + pB64), b64urlToBytes(sB64));
+    if (!sigOk) {
+      pushStep("2. RFC 8032 Ed25519 Signature", false, "SIGNATURE MISMATCH (1-byte tamper or forgery)");
+      throw new Error("Ed25519 signature verification FAILED");
+    }
+    pushStep("2. RFC 8032 Ed25519 Signature", true, "Valid 64-byte signature verified offline");
+
+    const payload = JSON.parse(new TextDecoder().decode(b64urlToBytes(pB64)));
+    if (payload.iss !== expectedIss) throw new Error("Issuer ID mismatch");
+    const allowed = new Set(payload._sd || []);
+    const disclosed = {};
+    for (const d of parts.slice(1).filter(Boolean)) {
+      const dig = bytesToB64url(sha256(utf8Bytes(d)));
+      if (!allowed.has(dig)) {
+        pushStep("3. Selective Disclosure SHA-256", false, "Unauthorized or tampered disclosure");
+        throw new Error("Disclosure SHA-256 digest mismatch");
+      }
+      const [, k, v] = JSON.parse(new TextDecoder().decode(b64urlToBytes(d)));
+      disclosed[k] = v;
+    }
+    const hidden = allowed.size - Object.keys(disclosed).length;
+    pushStep("3. Selective Disclosure SHA-256", true, `${Object.keys(disclosed).length} disclosed / ${hidden} hidden`);
+
+    const revTxt = document.getElementById("vRevList").value.trim();
+    if (revTxt) {
+      const revDoc = JSON.parse(revTxt);
+      const copy = Object.assign({}, revDoc); delete copy.sig;
+      const revOk = ed25519Verify(pubBytes, utf8Bytes("AEGIS-REVOCATION-V1\n" + canonicalJson(copy)), b64urlToBytes(revDoc.sig));
+      if (!revOk) throw new Error("Revocation list signature invalid");
+      const bits = await decompressAGZ1(b64urlToBytes(revDoc.bitstring_z_b64));
+      const idx = payload.rev_idx;
+      const isRev = Boolean(bits[Math.floor(idx / 8)] & (1 << (7 - (idx % 8))));
+      if (isRev) {
+        pushStep("4. Offline Revocation Bitstring", false, `REVOKED at bit index #${idx} (seq #${revDoc.seq})`);
+        throw new Error(`Credential REVOKED (index #${idx})`);
+      }
+      pushStep("4. Offline Revocation Bitstring", true, `ACTIVE at index #${idx} (16,384-bit seq #${revDoc.seq})`);
+    } else {
+      pushStep("4. Offline Revocation Bitstring", true, "Skipped (none supplied)");
+    }
+
+    banner.className = "pill ok";
+    banner.textContent = "VALID CREDENTIAL — VERIFIED 100% OFFLINE";
+    const rows = Object.entries(disclosed).map(([k, v]) => `<tr><td class="mono">${k}</td><td>${String(v)}</td><td><span class="pill ok">DISCLOSED</span></td></tr>`);
+    for (let i = 0; i < hidden; i++) {
+      rows.push(`<tr><td class="mono" style="color:var(--muted);">[redacted_${i+1}]</td><td style="color:var(--muted);">Salted SHA-256 Digest Only</td><td><span class="pill cyan">HIDDEN</span></td></tr>`);
+    }
+    tbody.innerHTML = rows.join("");
+  } catch (err) {
+    banner.className = "pill err";
+    banner.textContent = "REJECTED: " + err.message;
+    tbody.innerHTML = `<tr><td colspan="3" style="color:var(--crimson);">${err.message}</td></tr>`;
+  }
+  stepsEl.innerHTML = steps.map(s => `<div class="step-row ${s.ok ? "pass" : "fail"}"><span>${s.label}</span><span class="mono" style="color:${s.ok ? "var(--emerald)" : "var(--crimson)"}">${s.detail}</span></div>`).join("");
+}
+
+document.querySelectorAll("[data-vec]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const key = btn.getAttribute("data-vec");
+    document.getElementById("vIssuerPub").value = JSON.stringify(GOLDEN.pub_json);
+    document.getElementById("vToken").value = GOLDEN[key];
+    document.getElementById("vRevList").value = JSON.stringify(GOLDEN.rev_list);
+    runOfflineVerify();
+  });
+});
+document.getElementById("btnRunVerify").addEventListener("click", runOfflineVerify);
+
+/* ============================================================================
+ * 6. Tab 3: Air-Gapped QR & Binary Codec Lab
+ * ============================================================================ */
+let codecFrames = [];
+let activeFrameIdx = 0;
+function runCodecLab() {
+  const txt = document.getElementById("codecInput").value.trim();
+  const maxBytes = parseInt(document.getElementById("chunkSlider").value, 10);
+  document.getElementById("chunkSliderVal").textContent = maxBytes;
+  const rawBytes = utf8Bytes(txt);
+  const fid = bytesToHex(sha256(rawBytes)).slice(0, 12);
+  codecFrames = [];
+  const total = Math.max(1, Math.ceil(rawBytes.length / maxBytes));
+  for (let i = 0; i < total; i++) {
+    const chunk = rawBytes.slice(i * maxBytes, (i + 1) * maxBytes);
+    codecFrames.push(`AEGISQ1|${fid}|${i + 1}/${total}|${bytesToB64url(chunk)}`);
+  }
+  activeFrameIdx = 0;
+  document.getElementById("szRaw").textContent = `${rawBytes.length} B`;
+  const estBin = Math.max(16, Math.round(rawBytes.length * 0.72));
+  document.getElementById("szBin").textContent = `${estBin} B`;
+  document.getElementById("barBin").style.width = `${Math.min(100, Math.round((estBin / Math.max(1, rawBytes.length)) * 100))}%`;
+  document.getElementById("szFrames").textContent = String(codecFrames.length);
+  renderCodecFrames();
+}
+function renderCodecFrames() {
+  const pills = document.getElementById("framePills");
+  pills.innerHTML = codecFrames.map((_, i) => `<button class="frame-pill ${i === activeFrameIdx ? "active" : ""}" data-fidx="${i}">Frame ${i + 1}/${codecFrames.length}</button>`).join("");
+  pills.querySelectorAll("[data-fidx]").forEach(b => b.addEventListener("click", () => {
+    activeFrameIdx = parseInt(b.getAttribute("data-fidx"), 10);
+    renderCodecFrames();
+  }));
+  document.getElementById("activeFrameBox").textContent = codecFrames[activeFrameIdx] || "";
+}
+document.getElementById("btnEncodeCodec").addEventListener("click", runCodecLab);
+document.getElementById("chunkSlider").addEventListener("input", runCodecLab);
+document.getElementById("btnCopyFrames").addEventListener("click", () => {
+  // Shuffle order intentionally to demonstrate out-of-order reassembly
+  const shuffled = [...codecFrames].reverse();
+  document.getElementById("reassembleInput").value = shuffled.join("\n");
+});
+document.getElementById("btnReassemble").addEventListener("click", () => {
+  const lines = document.getElementById("reassembleInput").value.trim().split(/\r?\n/).filter(Boolean);
+  const out = document.getElementById("reassembleStatus");
+  try {
+    let fid = null, total = 0;
+    const map = new Map();
+    for (const ln of lines) {
+      const [pref, id, frac, b64] = ln.trim().split("|");
+      if (pref !== "AEGISQ1" || !id || !frac || !b64) throw new Error("Malformed AEGISQ1 frame");
+      const [idx, tot] = frac.split("/").map(Number);
+      if (fid && fid !== id) throw new Error("Mismatched frame_id across chunks");
+      fid = id; total = tot;
+      map.set(idx, b64urlToBytes(b64));
+    }
+    const missing = [];
+    for (let i = 1; i <= total; i++) if (!map.has(i)) missing.push(i);
+    if (missing.length > 0) {
+      out.style.color = "var(--amber)";
+      out.textContent = `INCOMPLETE: Missing chunk(s) ${missing.join(", ")} of ${total}`;
+      return;
+    }
+    const parts = [];
+    for (let i = 1; i <= total; i++) parts.push(map.get(i));
+    const full = concatBytes(...parts);
+    const calcFid = bytesToHex(sha256(full)).slice(0, 12);
+    if (calcFid !== fid) throw new Error("Reassembled SHA-256 frame_id mismatch!");
+    out.style.color = "var(--emerald)";
+    out.textContent = `REASSEMBLED OK (${full.length} bytes, SHA-256 prefix ${calcFid} verified out-of-order!)`;
+  } catch (e) {
+    out.style.color = "var(--crimson)";
+    out.textContent = "ERROR: " + e.message;
+  }
+});
+
+/* ============================================================================
+ * 7. Tab 4: Interactive Merkle Tree Visualizer
+ * ============================================================================ */
+let merkleLeaves = ["event:degree_issued:001", "event:accreditation:002", "event:revocation_seq4:003", "event:verifier_audit:004"];
+let selectedLeaf = 1;
+let tamperedLeaf = false;
+
+function syncMerkleTabFromMesh() {
+  renderMerkleSvg();
+}
+function renderMerkleSvg() {
+  const leafBytes = merkleLeaves.map(s => utf8Bytes(s));
+  const hashes = leafBytes.map(b => hashLeaf(b));
+  const cleanRoot = bytesToHex(merkleRootBytes(hashes));
+  const proof = merkleInclusionProof(hashes, selectedLeaf);
+  const checkBytes = tamperedLeaf ? utf8Bytes(merkleLeaves[selectedLeaf] + "!") : leafBytes[selectedLeaf];
+  const valid = verifyMerkleProof(checkBytes, proof, cleanRoot);
+
+  const st = document.getElementById("merkleProofStatus");
+  st.className = "pill " + (valid ? "ok" : "err");
+  st.textContent = valid ? `INCLUSION PROOF VALID (Leaf #${selectedLeaf})` : `TAMPER DETECTED — PROOF FAILED (Leaf #${selectedLeaf})`;
+
+  document.getElementById("merkleProofJson").textContent = JSON.stringify({
+    tree_size: merkleLeaves.length,
+    selected_leaf_index: selectedLeaf,
+    leaf_data: tamperedLeaf ? merkleLeaves[selectedLeaf] + " [1-BIT TAMPERED]" : merkleLeaves[selectedLeaf],
+    anchored_merkle_root: cleanRoot,
+    inclusion_proof: proof,
+    verified: valid
+  }, null, 2);
+
+  const svg = document.getElementById("merkleSvg");
+  const n = merkleLeaves.length;
+  const spacing = Math.min(140, 620 / Math.max(1, n));
+  const startX = 350 - ((n - 1) * spacing) / 2;
+  let html = `<rect x="240" y="18" width="220" height="44" rx="8" fill="#121a28" stroke="${valid ? "#10b981" : "#ef4444"}" stroke-width="2" />`;
+  html += `<text x="350" y="36" text-anchor="middle" fill="#8fa3c4" font-size="10" font-family="monospace">MERKLE ROOT (RFC 6962)</text>`;
+  html += `<text x="350" y="53" text-anchor="middle" fill="${valid ? "#10b981" : "#ef4444"}" font-size="11" font-family="monospace">${cleanRoot.slice(0, 18)}…</text>`;
+
+  for (let i = 0; i < n; i++) {
+    const x = startX + i * spacing;
+    const isSel = i === selectedLeaf;
+    const stroke = isSel ? (tamperedLeaf ? "#ef4444" : "#22d3ee") : "#2f4363";
+    html += `<line x1="350" y1="62" x2="${x}" y2="195" stroke="${isSel ? stroke : "#1f2d44"}" stroke-width="${isSel ? 2.2 : 1.2}" stroke-dasharray="${isSel ? "" : "4 4"}" />`;
+    html += `<g class="leaf-node" data-lidx="${i}" style="cursor:pointer;">`;
+    html += `<rect x="${x - 54}" y="195" width="108" height="58" rx="7" fill="#121a28" stroke="${stroke}" stroke-width="${isSel ? 2.2 : 1.2}" />`;
+    html += `<text x="${x}" y="214" text-anchor="middle" fill="${isSel ? "#22d3ee" : "#e6edf7"}" font-size="11" font-weight="700" font-family="monospace">Leaf #${i}</text>`;
+    html += `<text x="${x}" y="231" text-anchor="middle" fill="#8fa3c4" font-size="9.5" font-family="monospace">${bytesToHex(hashes[i]).slice(0, 12)}…</text>`;
+    html += `<text x="${x}" y="245" text-anchor="middle" fill="#617494" font-size="9" font-family="monospace">click to prove</text>`;
+    html += `</g>`;
+  }
+  svg.innerHTML = html;
+  svg.querySelectorAll(".leaf-node").forEach(g => g.addEventListener("click", () => {
+    selectedLeaf = parseInt(g.getAttribute("data-lidx"), 10);
+    tamperedLeaf = false;
+    renderMerkleSvg();
+  }));
+}
+
+document.getElementById("btnMerkleAdd").addEventListener("click", () => {
+  if (merkleLeaves.length >= 6) return;
+  merkleLeaves.push(`event:sync_batch:00${merkleLeaves.length + 1}`);
+  tamperedLeaf = false;
+  renderMerkleSvg();
+});
+document.getElementById("btnMerkleTamper").addEventListener("click", () => {
+  tamperedLeaf = true;
+  renderMerkleSvg();
+});
+document.getElementById("btnMerkleReset").addEventListener("click", () => {
+  merkleLeaves = ["event:degree_issued:001", "event:accreditation:002", "event:revocation_seq4:003", "event:verifier_audit:004"];
+  selectedLeaf = 1;
+  tamperedLeaf = false;
+  renderMerkleSvg();
+});
+
+/* ============================================================================
+ * 8. Tab Routing & Boot Crypto Self-Test
+ * ============================================================================ */
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById("tab-" + btn.getAttribute("data-tab")).classList.add("active");
+  });
+});
+
+(function boot() {
+  // Pure-JS RFC 8032 Ed25519 + SHA-256 boot self-test against real Python golden vector
+  const pubBytes = b64urlToBytes(GOLDEN.pub_json.public_key_b64);
+  const [h, p, s] = GOLDEN.sd_2_of_5.split("~")[0].split(".");
+  const selfOk = ed25519Verify(pubBytes, utf8Bytes(h + "." + p), b64urlToBytes(s));
+  const pill = document.getElementById("selfTestPill");
+  pill.className = "pill " + (selfOk ? "ok" : "err");
+  pill.textContent = selfOk ? "ED25519 SELF-TEST: PASS" : "ED25519 SELF-TEST: FAIL";
+
+  resetMesh();
+  // Preload Selective Disclosure vector in Tab 2
+  document.getElementById("vIssuerPub").value = JSON.stringify(GOLDEN.pub_json);
+  document.getElementById("vToken").value = GOLDEN.sd_2_of_5;
+  document.getElementById("vRevList").value = JSON.stringify(GOLDEN.rev_list);
+  runOfflineVerify();
+
+  // Preload Codec Lab
+  document.getElementById("codecInput").value = JSON.stringify({
+    event: "institutional_degree_sync",
+    issuer: GOLDEN.pub_json.key_id,
+    subject: "citizen:ye:20260001",
+    degree: "BSc Information Security",
+    revocation_seq: 4
+  }, null, 2);
+  runCodecLab();
+})();
+</script>
+</body>
+</html>

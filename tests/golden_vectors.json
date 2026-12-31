@@ -1,0 +1,62 @@
+{
+  "schema_version": "aegismesh-golden-vectors-v2",
+  "description": "Shared Python <-> Zero-Dependency JS Offline Verifier cryptographic parity vectors (v1 Ed25519/Merkle + v2 RFC 8949 CBOR/CRC-32C/W3C Status List).",
+  "issuer_public_key": {
+    "key_id": "aegis:ed25519:c328893309cb68192b244f5c280ad040",
+    "alg": "Ed25519",
+    "public_key_b64": "u474VpqEIrBqmZiyt1IizqHqTJ3nIzwoNF0Q0V8hGc4"
+  },
+  "reference_now": 1798670500,
+  "sd_jwt_valid_full": {
+    "token": "eyJhbGciOiJFZERTQSIsImtpZCI6ImFlZ2lzOmVkMjU1MTk6YzMyODg5MzMwOWNiNjgxOTJiMjQ0ZjVjMjgwYWQwNDAiLCJ0eXAiOiJhZWdpcytzZC1qd3QifQ.eyJfc2QiOlsiSVFUbFhTckQ4Vk9nVzFXdlZpX0NBZExmUi1sQW9fYmUyNWFfQUI5b2ZIQSIsIk1ReFoyWWs2emFLM3BJQTNuM044U05kWllUaXhmM1R5Q3R5TllaX1R5Y1kiLCJRbUxUd3ZpVHdFbU1lYlBSVktVREVMZ0xKSDBfeVVDVVlpTjNXUFRvSU1vIiwiWWJTaTB4QTRfSF8zQVRhR3hDTk9aSFJnOTNFa2g0S0hxX3Q5S2pMVkFQcyIsImp1UVhCRzZWc1AxZnA3ckFGVlB4a1hwNmhYRkZYYWFWSjFsR29CYnRQcFkiXSwiX3NkX2FsZyI6InNoYS0yNTYiLCJleHAiOjIxMTQwMzA0MzgsImlhdCI6MTc5ODY3MDQzOCwiaXNzIjoiYWVnaXM6ZWQyNTUxOTpjMzI4ODkzMzA5Y2I2ODE5MmIyNDRmNWMyODBhZDA0MCIsInJldl9pZHgiOjUsInN1YiI6ImNpdGl6ZW46eWU6MjAyNjAwMDEiLCJ2Y3QiOiJVbml2ZXJzaXR5RGVncmVlQ3JlZGVudGlhbCJ9.hnRIrlI7qAJAlye01K7L9bQbkBMYLFPMlh7dpkfeQIrqPorf6tKxJF_cf3omm2wER6WIN8-nMbfzYbspe7ziAA~WyJhM1IzQXAyRDRKM1hURWR5d1gxcTRnIiwiZGVncmVlIiwiQlNjIEluZm9ybWF0aW9uIFNlY3VyaXR5Il0~WyJBaTZENFNzNWlIbjlITTlFUjVBbEV3IiwiZnVsbF9uYW1lIiwiQW1pcmEgQWwtTWFuc29vciJd~WyJnNHE4QnRlQnFIRzBhTVZXaFU1alhRIiwiZ3BhIiwzLjkyXQ~WyJPNE81RGZlNk04cVk5UnNRWFNBTDBRIiwibmF0aW9uYWxfaWQiLCJZRS0yMDI2LTAwOTg0MSJd~WyJsOFJGZ3dQQlI2Y2hJYlZuYkk1RlZBIiwidW5pdmVyc2l0eSIsIlNhbmEnYSBVbml2ZXJzaXR5Il0~",
+    "expected_valid": true,
+    "expected_revoked": false,
+    "expected_disclosed_count": 5,
+    "expected_rev_idx": 5
+  },
+  "sd_jwt_selective_2_of_5": {
+    "token": "eyJhbGciOiJFZERTQSIsImtpZCI6ImFlZ2lzOmVkMjU1MTk6YzMyODg5MzMwOWNiNjgxOTJiMjQ0ZjVjMjgwYWQwNDAiLCJ0eXAiOiJhZWdpcytzZC1qd3QifQ.eyJfc2QiOlsiSVFUbFhTckQ4Vk9nVzFXdlZpX0NBZExmUi1sQW9fYmUyNWFfQUI5b2ZIQSIsIk1ReFoyWWs2emFLM3BJQTNuM044U05kWllUaXhmM1R5Q3R5TllaX1R5Y1kiLCJRbUxUd3ZpVHdFbU1lYlBSVktVREVMZ0xKSDBfeVVDVVlpTjNXUFRvSU1vIiwiWWJTaTB4QTRfSF8zQVRhR3hDTk9aSFJnOTNFa2g0S0hxX3Q5S2pMVkFQcyIsImp1UVhCRzZWc1AxZnA3ckFGVlB4a1hwNmhYRkZYYWFWSjFsR29CYnRQcFkiXSwiX3NkX2FsZyI6InNoYS0yNTYiLCJleHAiOjIxMTQwMzA0MzgsImlhdCI6MTc5ODY3MDQzOCwiaXNzIjoiYWVnaXM6ZWQyNTUxOTpjMzI4ODkzMzA5Y2I2ODE5MmIyNDRmNWMyODBhZDA0MCIsInJldl9pZHgiOjUsInN1YiI6ImNpdGl6ZW46eWU6MjAyNjAwMDEiLCJ2Y3QiOiJVbml2ZXJzaXR5RGVncmVlQ3JlZGVudGlhbCJ9.hnRIrlI7qAJAlye01K7L9bQbkBMYLFPMlh7dpkfeQIrqPorf6tKxJF_cf3omm2wER6WIN8-nMbfzYbspe7ziAA~WyJhM1IzQXAyRDRKM1hURWR5d1gxcTRnIiwiZGVncmVlIiwiQlNjIEluZm9ybWF0aW9uIFNlY3VyaXR5Il0~WyJsOFJGZ3dQQlI2Y2hJYlZuYkk1RlZBIiwidW5pdmVyc2l0eSIsIlNhbmEnYSBVbml2ZXJzaXR5Il0~",
+    "expected_valid": true,
+    "expected_revoked": false,
+    "expected_disclosed_keys": ["degree", "university"],
+    "expected_hidden_count": 3
+  },
+  "sd_jwt_tampered_1b": {
+    "token": "eyJhbGciOiJFZERTQSIsImtpZCI6ImFlZ2lzOmVkMjU1MTk6YzMyODg5MzMwOWNiNjgxOTJiMjQ0ZjVjMjgwYWQwNDAiLCJ0eXAiOiJhZWdpcytzZC1qd3QifQ.eyJfcAQiOlsiSVFUbFhTckQ4Vk9nVzFXdlZpX0NBZExmUi1sQW9fYmUyNWFfQUI5b2ZIQSIsIk1ReFoyWWs2emFLM3BJQTNuM044U05kWllUaXhmM1R5Q3R5TllaX1R5Y1kiLCJRbUxUd3ZpVHdFbU1lYlBSVktVREVMZ0xKSDBfeVVDVVlpTjNXUFRvSU1vIiwiWWJTaTB4QTRfSF8zQVRhR3hDTk9aSFJnOTNFa2g0S0hxX3Q5S2pMVkFQcyIsImp1UVhCRzZWc1AxZnA3ckFGVlB4a1hwNmhYRkZYYWFWSjFsR29CYnRQcFkiXSwiX3NkX2FsZyI6InNoYS0yNTYiLCJleHAiOjIxMTQwMzA0MzgsImlhdCI6MTc5ODY3MDQzOCwiaXNzIjoiYWVnaXM6ZWQyNTUxOTpjMzI4ODkzMzA5Y2I2ODE5MmIyNDRmNWMyODBhZDA0MCIsInJldl9pZHgiOjUsInN1YiI6ImNpdGl6ZW46eWU6MjAyNjAwMDEiLCJ2Y3QiOiJVbml2ZXJzaXR5RGVncmVlQ3JlZGVudGlhbCJ9.hnRIrlI7qAJAlye01K7L9bQbkBMYLFPMlh7dpkfeQIrqPorf6tKxJF_cf3omm2wER6WIN8-nMbfzYbspe7ziAA~WyJhM1IzQXAyRDRKM1hURWR5d1gxcTRnIiwiZGVncmVlIiwiQlNjIEluZm9ybWF0aW9uIFNlY3VyaXR5Il0~WyJsOFJGZ3dQQlI2Y2hJYlZuYkk1RlZBIiwidW5pdmVyc2l0eSIsIlNhbmEnYSBVbml2ZXJzaXR5Il0~",
+    "expected_valid": false
+  },
+  "sd_jwt_revoked": {
+    "token": "eyJhbGciOiJFZERTQSIsImtpZCI6ImFlZ2lzOmVkMjU1MTk6YzMyODg5MzMwOWNiNjgxOTJiMjQ0ZjVjMjgwYWQwNDAiLCJ0eXAiOiJhZWdpcytzZC1qd3QifQ.eyJfc2QiOlsiNG1MX0dmUW1GN0tzMmpCbThQdHg2Sm9FMTVQNkRKTkRiSVhqU2dBZE9PSSIsIkUxbG5EOTF3ZkJJOVhXX2M1YmU2M18wWnhFbTV6SnFaZTh0Unl4a3E4UzQiLCJhdnU0Qk9SOE9nVzBoY243RU9UeXJ0aHp0MldzclBLWXhlQjlaOVYwWHBBIiwiaVZtcTVIb3FqbnNQN2dCRjktSDlhN1VBZGRhNGVLY1dlRjRqdzlDcDZoUSIsInZ5R0N5VDg2VzZDc3VGNTk2MERrdGJTT3NHZjAyQldxdVQ3M3VLQUs2Mk0iXSwiX3NkX2FsZyI6InNoYS0yNTYiLCJleHAiOjIxMTQwMzA0MzgsImlhdCI6MTc5ODY3MDQzOCwiaXNzIjoiYWVnaXM6ZWQyNTUxOTpjMzI4ODkzMzA5Y2I2ODE5MmIyNDRmNWMyODBhZDA0MCIsInJldl9pZHgiOjQyLCJzdWIiOiJjaXRpemVuOnllOjIwMjYwMDk5IiwidmN0IjoiVW5pdmVyc2l0eURlZ3JlZUNyZWRlbnRpYWwifQ.Xn1FgJwYOvZczJY184nMQ5axOgmyckRwnyQal_Y0NprjZveUeRHdJIfMEbSEqHbLV95AGYhBHG5E4-D0z8_DDw~WyIwdXllQ0VhYmtwZUs2Z281R01NSXZRIiwiZGVncmVlIiwiQlNjIEluZm9ybWF0aW9uIFNlY3VyaXR5Il0~WyJlVHNPZzBoRjVGMWhnWk9sYlNhWDZRIiwidW5pdmVyc2l0eSIsIlNhbmEnYSBVbml2ZXJzaXR5Il0~",
+    "expected_sig_valid": true,
+    "expected_revoked": true,
+    "expected_rev_idx": 42
+  },
+  "revocation_list": {
+    "version": "0.1",
+    "iss": "aegis:ed25519:c328893309cb68192b244f5c280ad040",
+    "seq": 4,
+    "iat": 1798670438,
+    "size": 16384,
+    "bitstring_z_b64": "QUdaMXjaY2AAAgUGCOBgoCtgZBgFo2AUjIJRMApGwUAAAE6LACo",
+    "sig": "mHdAWomqSSmmbDDvHhHJQ1KLtg4kpiZ5VwvtnLAHLzOmiSNa07q247bvzYuO3JP70e0F0LLySodpbZQvpbm0Ag"
+  },
+  "clock_skew_boundaries": {
+    "max_skew_seconds": 300,
+    "valid_offsets_sec": [-300, 0, 300],
+    "invalid_offsets_sec": [-301, 301]
+  },
+  "merkle_rfc6962_leaves": [
+    "{\"msg_id\":\"GENESIS-001\",\"sender\":\"university\",\"recipient\":\"ministry\",\"seq\":1}",
+    "{\"msg_id\":\"DEG-2026-002\",\"sender\":\"university\",\"recipient\":\"ministry\",\"seq\":2}",
+    "{\"msg_id\":\"DEG-2026-003\",\"sender\":\"university\",\"recipient\":\"verifier\",\"seq\":3}",
+    "{\"msg_id\":\"REV-2026-004\",\"sender\":\"ministry\",\"recipient\":\"verifier\",\"seq\":4}"
+  ],
+  "v2_wire_and_status_vectors": {
+    "crc32c_kat_ascii": "123456789",
+    "crc32c_kat_hex": "e3069283",
+    "cbor_deterministic_map_hex": "a2616101616202",
+    "w3c_bsl_v1_encoded_list": "uH4sIAAAAAAACA-3BMQEAAAgDINdcmxtjD3A7AAAAAAAAAAAAAAAAAAAAQFceebcplgBAAAA",
+    "w3c_bsl_v1_set_bits": [0, 7, 8, 131071],
+    "w3c_bsl_v1_clear_bits": [1, 42, 131070]
+  }
+}
